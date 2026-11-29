@@ -338,11 +338,12 @@ const server = createServer(async (req, res) => {
     let body = '';
     for await (const chunk of req) body += chunk.toString();
     if (body.length > 20_000) return reply(res, 413, { error: 'request too large' });
-    let input: { key?: string; status?: ApprovalStatus; note?: string };
+    let input: { key?: string; status?: ApprovalStatus; note?: string; hash?: string };
     try { input = JSON.parse(body) as typeof input; } catch { return reply(res, 400, { error: 'invalid JSON' }); }
     const allowed: ApprovalStatus[] = ['pending', 'approved', 'rejected'];
     const asset = reviewAssets(ROOT).find((entry) => entry.key === input.key);
     if (!asset || !input.status || !allowed.includes(input.status)) return reply(res, 400, { error: 'unknown key or decision' });
+    if (input.hash && input.hash !== asset.hash) return reply(res, 409, { error: 'this changed since the page loaded; reload and look again' });
     if (asset.kind === 'beat' && input.status === 'approved' && beatPictureHash(asset) !== asset.hash) {
       return reply(res, 409, { error: 'the picture is missing or out of date; run npm run storyboard' });
     }
