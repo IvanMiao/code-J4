@@ -120,18 +120,34 @@
      "polygon": [
       {
        "x": 798,
-       "y": 325
-      },
-      {
-       "x": 1122,
-       "y": 325
-      },
-      {
-       "x": 1122,
        "y": 385
       },
       {
        "x": 798,
+       "y": 325
+      },
+      {
+       "x": 864,
+       "y": 325
+      },
+      {
+       "x": 864,
+       "y": 196
+      },
+      {
+       "x": 1056,
+       "y": 196
+      },
+      {
+       "x": 1056,
+       "y": 325
+      },
+      {
+       "x": 1122,
+       "y": 325
+      },
+      {
+       "x": 1122,
        "y": 385
       }
      ]
@@ -230,6 +246,22 @@
       },
       {
        "x": 1122,
+       "y": 285
+      },
+      {
+       "x": 1060,
+       "y": 285
+      },
+      {
+       "x": 1060,
+       "y": 160
+      },
+      {
+       "x": 860,
+       "y": 160
+      },
+      {
+       "x": 860,
        "y": 285
       },
       {
@@ -565,7 +597,27 @@
   {
    "type": "objectgroup",
    "name": "actors",
-   "objects": []
+   "objects": [
+    {
+     "id": 9001,
+     "name": "nika",
+     "x": 960,
+     "y": 215,
+     "point": true,
+     "properties": [
+      {
+       "name": "knot",
+       "type": "string",
+       "value": "archive_nika"
+      },
+      {
+       "name": "face",
+       "type": "string",
+       "value": "down"
+      }
+     ]
+    }
+   ]
   },
   {
    "type": "objectgroup",
@@ -1008,6 +1060,40 @@
        "value": "2"
       }
      ]
+    },
+    {
+     "id": 9003,
+     "name": "glint",
+     "x": 1048,
+     "y": 318,
+     "width": 4,
+     "height": 4,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "glint"
+      },
+      {
+       "name": "until",
+       "type": "string",
+       "value": "archive_peeled"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "objectgroup",
+   "name": "peels",
+   "objects": [
+    {
+     "id": 9002,
+     "name": "archive_door",
+     "x": 860,
+     "y": 160,
+     "width": 200,
+     "height": 165
     }
    ]
   }

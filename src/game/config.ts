@@ -19,7 +19,7 @@ export const style: StyleId = params.get('style') === 'hd' ? 'hd' : 'retro';
 export const cast = castYaml as Cast;
 export const items = itemsYaml as Record<string, Item>;
 export const encounters = encountersYaml as Record<string, Encounter>;
-const mapFiles = import.meta.glob('../../content/maps/*.tmj', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const mapFiles = import.meta.glob(['../../content/maps/*.tmj', '../../content/greybox/*.tmj'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 export const maps: Record<string, FieldMap> = Object.fromEntries(
   Object.entries(mapFiles).map(([path, raw]) => [path.split('/').pop()!.replace(/\.tmj$/, ''), parseMap(raw)]),
 );

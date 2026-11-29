@@ -1,0 +1,203 @@
+{
+ "type": "map",
+ "orientation": "orthogonal",
+ "width": 80,
+ "height": 45,
+ "tilewidth": 24,
+ "tileheight": 24,
+ "infinite": false,
+ "version": "1.10",
+ "tiledversion": "1.11.0",
+ "properties": [
+  {
+   "name": "title",
+   "type": "string",
+   "value": "灰盒 · 揭开图层"
+  },
+  {
+   "name": "background",
+   "type": "string",
+   "value": "bg_greybox_peel"
+  },
+  {
+   "name": "art",
+   "type": "string",
+   "value": "greybox"
+  },
+  {
+   "name": "ground",
+   "type": "string",
+   "value": "stone"
+  },
+  {
+   "name": "intro",
+   "type": "string",
+   "value": "greybox_intro"
+  }
+ ],
+ "layers": [
+  {
+   "type": "objectgroup",
+   "name": "walkable",
+   "objects": [
+    {
+     "id": 1,
+     "name": "floor",
+     "x": 0,
+     "y": 0,
+     "polygon": [
+      {
+       "x": 100,
+       "y": 560
+      },
+      {
+       "x": 1820,
+       "y": 560
+      },
+      {
+       "x": 1820,
+       "y": 1000
+      },
+      {
+       "x": 100,
+       "y": 1000
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "under",
+     "x": 0,
+     "y": 0,
+     "polygon": [
+      {
+       "x": 800,
+       "y": 330
+      },
+      {
+       "x": 1120,
+       "y": 330
+      },
+      {
+       "x": 1120,
+       "y": 560
+      },
+      {
+       "x": 800,
+       "y": 560
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "objectgroup",
+   "name": "blocked",
+   "objects": []
+  },
+  {
+   "type": "objectgroup",
+   "name": "peels",
+   "objects": [
+    {
+     "id": 3,
+     "name": "wall",
+     "x": 800,
+     "y": 300,
+     "width": 320,
+     "height": 260
+    }
+   ]
+  },
+  {
+   "type": "objectgroup",
+   "name": "anchors",
+   "objects": [
+    {
+     "id": 4,
+     "name": "player_start",
+     "x": 400,
+     "y": 800,
+     "point": true
+    }
+   ]
+  },
+  {
+   "type": "objectgroup",
+   "name": "actors",
+   "objects": [
+    {
+     "id": 5,
+     "name": "nika",
+     "x": 960,
+     "y": 430,
+     "point": true,
+     "properties": [
+      {
+       "name": "knot",
+       "type": "string",
+       "value": "greybox_nika"
+      },
+      {
+       "name": "face",
+       "type": "string",
+       "value": "down"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "objectgroup",
+   "name": "triggers",
+   "objects": [
+    {
+     "id": 6,
+     "name": "greybox_sticker",
+     "x": 1040,
+     "y": 520,
+     "width": 60,
+     "height": 40,
+     "properties": [
+      {
+       "name": "knot",
+       "type": "string",
+       "value": "greybox_sticker"
+      },
+      {
+       "name": "face",
+       "type": "string",
+       "value": "up"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "objectgroup",
+   "name": "ambient",
+   "objects": [
+    {
+     "id": 7,
+     "name": "glint",
+     "x": 1070,
+     "y": 530,
+     "width": 1,
+     "height": 1,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "glint"
+      },
+      {
+       "name": "until",
+       "type": "string",
+       "value": "greybox_peeled"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

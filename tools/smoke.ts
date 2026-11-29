@@ -3,7 +3,7 @@
  * errors, console errors, failed requests or a blank canvas. Typecheck, lint and sim never
  * start Phaser; this does.
  *
- *   npm run smoke                 every map in content/maps, plus the default start
+ *   npm run smoke                 every map in content/maps and content/greybox, plus the default start
  *   npm run smoke -- gate library only these maps
  *   CHROME_PATH=/path/to/chrome   use this browser instead of the installed Chrome
  */
@@ -12,9 +12,10 @@ import type { Browser } from 'playwright-core';
 import sharp from 'sharp';
 import { createServer } from 'vite';
 import { launch } from './lib/browser.ts';
-
+import { MAP_DIRS } from './lib/content.ts';
 
 const SETTLE_MS = 2500; // longer than the map's loop fade-in, so audio tween races surface
+
 async function visit(browser: Browser, base: string, label: string, query: string): Promise<string[]> {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   const errors: string[] = [];
@@ -38,7 +39,7 @@ async function visit(browser: Browser, base: string, label: string, query: strin
 }
 
 const only = process.argv.slice(2);
-const maps = readdirSync('content/maps').filter((f) => f.endsWith('.tmj')).map((f) => f.slice(0, -4))
+const maps = MAP_DIRS.flatMap((dir) => readdirSync(dir)).filter((f) => f.endsWith('.tmj')).map((f) => f.slice(0, -4))
   .filter((m) => !only.length || only.includes(m));
 const server = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
