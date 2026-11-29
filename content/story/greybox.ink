@@ -11,7 +11,10 @@ VAR greybox_peeled = false
 墙上贴着一枚银灰色的猫爪贴纸，一个角翘了起来。 #line:greybox_sticker_1
 * [揭开]
     @peel wall
+    // Ink runs an assignment together with the line before it unless a text line follows,
+    // so keep a line after this one: the variable must not be set until the peel is finished.
     ~ greybox_peeled = true
+    后面还有一层。 #line:greybox_sticker_3
 * [不碰它]
 - -> END
 = done
