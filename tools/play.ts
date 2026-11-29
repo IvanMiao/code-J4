@@ -9,7 +9,7 @@
  *                                 the owner to approve in npm run review (see tools/lib/beats.ts)
  *   CHROME_PATH=/path/to/chrome   use this browser instead of the installed Chrome
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import type { Page } from 'playwright-core';
 import { createServer } from 'vite';
 import sharp from 'sharp';
@@ -243,8 +243,9 @@ const ROUTES: Record<string, { query: string; play: (p: Player) => Promise<void>
 };
 
 /** Stamps each picture with the hash of what it shows and writes a one-page sheet of the route. */
-async function storyboard(route: string, ids: string[]) {
-  const hashes = new Map(requiredAssets().map((asset) => [asset.key, asset.hash]));
+const beatHashes = () => new Map(requiredAssets().map((asset) => [asset.key, asset.hash]));
+
+async function storyboard(route: string, ids: string[], hashes: Map<string, string>) {
   writeFileSync(beatStamps(route), JSON.stringify(Object.fromEntries(ids.map((id) => [beatKey(route, id), hashes.get(beatKey(route, id))])), null, 2));
   const cells = ids.map((id, i) => `<figure><img src="${id}.png" loading="lazy"><figcaption>${i + 1}. ${id}</figcaption></figure>`).join('\n');
   writeFileSync(`${STORYBOARD_DIR}/${route}/index.html`, `<!doctype html><meta charset="utf-8"><title>${route} storyboard</title>
@@ -282,6 +283,10 @@ try {
     // tsx wraps named functions in __name(); code sent to the page needs it defined there.
     await page.addInitScript('window.__name = (f) => f');
     const player = new Player(page, name, save);
+    const before = problems.length;
+    // Taken before the run: a picture is stamped with what was on disk when the run began.
+    const hashes = save ? beatHashes() : undefined;
+    if (save) rmSync(beatStamps(name), { force: true });
     const started = Date.now();
     try {
       await page.goto(`${base}${ROUTES[name].query}`);
@@ -295,7 +300,8 @@ try {
     problems.push(...player.problems);
     const missed = BEATS[name].filter((b) => !player.captured.includes(b.id)).map((b) => b.id);
     if (missed.length) problems.push(`${name}: declared beat(s) never reached: ${missed.join(', ')}`);
-    if (save) await storyboard(name, player.captured);
+    if (hashes && problems.length === before) await storyboard(name, player.captured, hashes);
+    else if (save) console.log(`storyboard: ${name} failed, its pictures are not stamped and cannot be approved`);
     notes.push(...player.notes);
     await page.close();
     console.log(`${problems.length ? 'FAIL' : 'ok  '} ${name} (${Math.round((Date.now() - started) / 1000)}s)`);
