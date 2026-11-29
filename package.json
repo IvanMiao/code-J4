@@ -14,6 +14,7 @@
     "sim": "tsx tools/sim.ts",
     "smoke": "tsx tools/smoke.ts",
     "play": "tsx tools/play.ts",
+    "storyboard": "tsx tools/play.ts --shots",
     "story:ids": "tsx tools/story-ids.ts",
     "fonts": "python3 tools/fonts/build-hands.py",
     "scene:cut": "python3 tools/art/scene-cut.py",

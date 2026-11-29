@@ -5,27 +5,33 @@
  *
  *   npm run play                  every route below
  *   npm run play -- ming          only these routes
- *   npm run play -- --shots out   also save one screenshot per beat under out/<route>/
+ *   npm run storyboard            also save one picture per beat under storyboard/<route>/ for
+ *                                 the owner to approve in npm run review (see tools/lib/beats.ts)
  *   CHROME_PATH=/path/to/chrome   use this browser instead of the installed Chrome
  */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import type { Page } from 'playwright-core';
 import { createServer } from 'vite';
+import sharp from 'sharp';
+import { requiredAssets } from './lib/approvals.ts';
+import { BEAT_QUESTIONS, BEATS, beatKey, beatStamps, STORYBOARD_DIR } from './lib/beats.ts';
 import { launch } from './lib/browser.ts';
 
-interface State { map: string; busy: boolean; choice: boolean; x: number; y: number; vars: Record<string, unknown> }
+interface State { map: string; busy: boolean; choice: boolean; knot: string | null; x: number; y: number; vars: Record<string, unknown> }
 type Key = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
 
 class Player {
   problems: string[] = [];
   notes: string[] = [];
-  private shots = 0;
-  constructor(private page: Page, private route: string, private shotDir?: string) {}
+  /** Beats seen so far, in order. */
+  captured: string[] = [];
+  private problemShots = 0;
+  constructor(private page: Page, private route: string, private save: boolean) {}
 
   state(): Promise<State> {
     return this.page.evaluate(() => {
       const f = (window as any).__field;
-      return { map: f.mapId, busy: f.busy, choice: f.choices.open, x: Math.round(f.player.pos.x), y: Math.round(f.player.pos.y), vars: f.runner.variables() };
+      return { map: f.mapId, busy: f.busy, choice: f.choices.open, knot: f.runner.currentKnot, x: Math.round(f.player.pos.x), y: Math.round(f.player.pos.y), vars: f.runner.variables() };
     });
   }
 
@@ -39,10 +45,30 @@ class Player {
     for (const [k, v] of Object.entries(vars)) if (s.vars[k] !== v) this.fail(`${label}: ${k} is ${s.vars[k]}, expected ${v}`);
   }
 
-  async shot(beat: string) {
-    if (!this.shotDir) return;
-    mkdirSync(`${this.shotDir}/${this.route}`, { recursive: true });
-    await this.page.screenshot({ path: `${this.shotDir}/${this.route}/${String(++this.shots).padStart(2, '0')}-${beat}.png` });
+  /** Marks a declared beat as reached, checks it shows the declared map and knot, and saves its picture. */
+  async shot(id: string) {
+    if (this.captured.includes(id)) return;
+    const beat = BEATS[this.route]?.find((b) => b.id === id);
+    if (!beat) return this.fail(`beat "${id}" is not declared in tools/lib/beats.ts`);
+    this.captured.push(id);
+    const s = await this.state();
+    if (s.map !== beat.map) this.fail(`${id}: on map ${s.map}, declared on ${beat.map}`);
+    if (beat.knot && s.busy && s.knot !== beat.knot) this.fail(`${id}: shows knot ${s.knot}, declared ${beat.knot}`);
+    if (!this.save) return;
+    mkdirSync(`${STORYBOARD_DIR}/${this.route}`, { recursive: true });
+    await this.page.screenshot({ path: `${STORYBOARD_DIR}/${this.route}/${id}.png` });
+  }
+
+  /** Saves a picture of something that went wrong. */
+  async problemShot(label: string) {
+    if (!this.save) return;
+    mkdirSync(`${STORYBOARD_DIR}/${this.route}/problems`, { recursive: true });
+    await this.page.screenshot({ path: `${STORYBOARD_DIR}/${this.route}/problems/${String(++this.problemShots).padStart(2, '0')}-${label}.png` });
+  }
+
+  /** Waits until the current line has finished typing, so pictures show whole sentences. */
+  private async typed() {
+    await this.page.waitForFunction(() => !(window as any).__field.dialogue?.typing, null, { timeout: 8000 }).catch(() => undefined);
   }
 
   /** What the current screen hides: speakers behind the choice box or the bubble, or two characters drawn on top of each other. */
@@ -92,6 +118,7 @@ class Player {
   /** Advances dialogue until the story hands control back; `picks` are the choice rows to take, in order. */
   async talk(beat: string, picks: number[] = []) {
     const seen = new Set<string>();
+    let choices = 0;
     for (let i = 0; i < 120; i++) {
       const s = await this.state();
       if (!s.busy) return;
@@ -99,12 +126,12 @@ class Player {
         if (seen.has(p)) continue;
         seen.add(p);
         if (p.startsWith('note: ')) this.notes.push(`${this.route}: ${beat}: ${p.slice(6)}`);
-        else { this.fail(`${beat}: ${p}`); await this.shot(`${beat}-layout`); }
+        else { this.fail(`${beat}: ${p}`); await this.problemShot(`${beat}-layout`); }
       }
       if (s.choice) {
-        await this.shot(`${beat}-choice`);
+        await this.shot(`${beat}-choice${++choices}`);
         for (let k = picks.shift() ?? 0; k > 0; k--) { await this.page.keyboard.press('ArrowDown'); await this.page.waitForTimeout(80); }
-      } else if (i === 0) await this.shot(beat);
+      } else if (i === 0) { await this.typed(); await this.shot(beat); }
       await this.page.keyboard.press('Space');
       await this.page.waitForTimeout(350);
     }
@@ -215,9 +242,29 @@ const ROUTES: Record<string, { query: string; play: (p: Player) => Promise<void>
   },
 };
 
+/** Stamps each picture with the hash of what it shows and writes a one-page sheet of the route. */
+async function storyboard(route: string, ids: string[]) {
+  const hashes = new Map(requiredAssets().map((asset) => [asset.key, asset.hash]));
+  writeFileSync(beatStamps(route), JSON.stringify(Object.fromEntries(ids.map((id) => [beatKey(route, id), hashes.get(beatKey(route, id))])), null, 2));
+  const cells = ids.map((id, i) => `<figure><img src="${id}.png" loading="lazy"><figcaption>${i + 1}. ${id}</figcaption></figure>`).join('\n');
+  writeFileSync(`${STORYBOARD_DIR}/${route}/index.html`, `<!doctype html><meta charset="utf-8"><title>${route} storyboard</title>
+<style>body{background:#15130f;color:#eee;font:14px sans-serif;margin:16px}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:12px}figure{margin:0}img{width:100%;display:block}figcaption{padding:4px 0}</style>
+<h1>${route} · ${ids.length} beats</h1><p>${BEAT_QUESTIONS.join(' ')} Approve each beat in <code>npm run review</code>.</p>
+<main>
+${cells}
+</main>`);
+  const w = 480, h = 270, cols = 4;
+  const tiles = await Promise.all(ids.map(async (id, i) => ({
+    input: await sharp(`${STORYBOARD_DIR}/${route}/${id}.png`).resize(w, h).toBuffer(), left: (i % cols) * w, top: Math.floor(i / cols) * h,
+  })));
+  await sharp({ create: { width: w * cols, height: h * Math.ceil(ids.length / cols), channels: 3, background: '#15130f' } })
+    .composite(tiles).png().toFile(`${STORYBOARD_DIR}/${route}/sheet.png`);
+  console.log(`storyboard: ${ids.length} picture(s) in ${STORYBOARD_DIR}/${route}/ (sheet.png or index.html; approve in npm run review)`);
+}
+
 const args = process.argv.slice(2);
-const shotAt = args.indexOf('--shots');
-const shotDir = shotAt >= 0 ? args.splice(shotAt, 2)[1] : undefined;
+const save = args.includes('--shots');
+if (save) args.splice(args.indexOf('--shots'), 1);
 const names = args.length ? args : Object.keys(ROUTES);
 const unknown = names.filter((n) => !ROUTES[n]);
 if (unknown.length) { console.error(`play: unknown route(s) ${unknown.join(', ')}; known: ${Object.keys(ROUTES).join(', ')}`); process.exit(1); }
@@ -234,7 +281,7 @@ try {
     page.on('console', (m) => { if (m.type() === 'error') problems.push(`${name}: console: ${m.text()}`); });
     // tsx wraps named functions in __name(); code sent to the page needs it defined there.
     await page.addInitScript('window.__name = (f) => f');
-    const player = new Player(page, name, shotDir);
+    const player = new Player(page, name, save);
     const started = Date.now();
     try {
       await page.goto(`${base}${ROUTES[name].query}`);
@@ -242,10 +289,13 @@ try {
       await page.waitForTimeout(2000);
       await ROUTES[name].play(player);
     } catch (e) {
-      await player.shot('stopped');
+      await player.problemShot('stopped');
       problems.push((e as Error).message.split('\n')[0]);
     }
     problems.push(...player.problems);
+    const missed = BEATS[name].filter((b) => !player.captured.includes(b.id)).map((b) => b.id);
+    if (missed.length) problems.push(`${name}: declared beat(s) never reached: ${missed.join(', ')}`);
+    if (save) await storyboard(name, player.captured);
     notes.push(...player.notes);
     await page.close();
     console.log(`${problems.length ? 'FAIL' : 'ok  '} ${name} (${Math.round((Date.now() - started) / 1000)}s)`);

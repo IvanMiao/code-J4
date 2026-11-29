@@ -84,6 +84,22 @@ describe('asset approval inputs', () => {
       writeFileSync(join(root, 'public/art/ming/shen_sprite.png'), 'sprite');
 
       expect(requiredAssets(root).map((asset) => asset.key)).toContain('bg:ming_canal_street');
+
+      const beat = () => requiredAssets(root).find((asset) => asset.key === 'beat:ming:bookshop')?.hash;
+      const ink = (line: string) => {
+        mkdirSync(join(root, 'content/story'), { recursive: true });
+        writeFileSync(join(root, 'content/story/ming.ink'), `=== ming_bookshop ===\n${line}\n-> END\n=== ming_teahouse ===\ntea\n-> END\n`);
+      };
+      ink('one');
+      const first = beat();
+      expect(first).toBeTruthy();
+      ink('two');
+      const reworded = beat();
+      expect(reworded).not.toBe(first);
+      writeFileSync(join(root, 'content/story/ming.ink'), `=== ming_bookshop ===\ntwo\n-> END\n=== ming_teahouse ===\ncoffee\n-> END\n`);
+      expect(beat()).toBe(reworded);
+      writeFileSync(join(root, 'public/art/ming/shen_sprite.png'), 'redrawn');
+      expect(beat()).not.toBe(reworded);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

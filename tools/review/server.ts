@@ -7,10 +7,11 @@ import { plainText } from '../../src/engine/handwriting.ts';
 import type { CastMember } from '../../src/engine/content.ts';
 import { inRect, type FieldMap, type MapExit, type MapTrigger } from '../../src/engine/map.ts';
 import { facingVec, REACH, walkableFoot, type Facing, type Vec } from '../../src/engine/walk.ts';
+import { BEAT_QUESTIONS, beatStamps, type Beat } from '../lib/beats.ts';
 import { compileInk } from '../lib/ink.ts';
 import { sourceLines } from '../lib/content.ts';
 import {
-  APPROVALS_PATH, isLegacyAsset, loadApprovals, reviewAssets, serializeApprovals, type ApprovalStatus, type ReviewAsset,
+  APPROVALS_PATH, isLegacyAsset, knotSource, loadApprovals, reviewAssets, serializeApprovals, type ApprovalStatus, type ReviewAsset,
 } from '../lib/approvals.ts';
 
 const ROOT = process.cwd();
@@ -233,7 +234,25 @@ function stampPoints(map: FieldMap): StampPoint[] {
   return [...extremes, ...triggers, ...exits, ...actors];
 }
 
+/** The hash a beat's picture was taken at, or null when `npm run storyboard` has not produced one. */
+function beatPictureHash(asset: ReviewAsset): string | null {
+  const stamps = join(ROOT, beatStamps(String(asset.data.route)));
+  if (!existsSync(stamps) || !existsSync(join(ROOT, asset.path))) return null;
+  return (JSON.parse(readFileSync(stamps, 'utf8')) as Record<string, string>)[asset.key] ?? null;
+}
+
 function cardData(asset: ReviewAsset): Record<string, unknown> {
+  if (asset.kind === 'beat') {
+    const beat = asset.data.beat as Beat;
+    const pictureHash = beatPictureHash(asset);
+    return {
+      ...asset.data,
+      imageUrl: pictureHash ? `${fileUrl(asset.path)}?v=${pictureHash}` : null,
+      pictureCurrent: pictureHash === asset.hash,
+      questions: BEAT_QUESTIONS,
+      text: beat.knot ? knotSource(ROOT, beat.knot) : '',
+    };
+  }
   if (asset.kind === 'layer') {
     return { ...asset.data, imageUrl: fileUrl(asset.path) };
   }
@@ -324,6 +343,9 @@ const server = createServer(async (req, res) => {
     const allowed: ApprovalStatus[] = ['pending', 'approved', 'rejected'];
     const asset = reviewAssets(ROOT).find((entry) => entry.key === input.key);
     if (!asset || !input.status || !allowed.includes(input.status)) return reply(res, 400, { error: 'unknown key or decision' });
+    if (asset.kind === 'beat' && input.status === 'approved' && beatPictureHash(asset) !== asset.hash) {
+      return reply(res, 409, { error: 'the picture is missing or out of date; run npm run storyboard' });
+    }
     const approvals = loadApprovals(ROOT);
     const previous = approvals[asset.key];
     approvals[asset.key] = {
