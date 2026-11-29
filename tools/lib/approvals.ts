@@ -200,11 +200,15 @@ export function isLegacyAsset(root: string, path: string): boolean {
   }
 }
 
-export function seedApprovals(root = '.', existing = loadApprovals(root)): Record<string, Decision> {
+export function seedApprovals(
+  root = '.',
+  existing = loadApprovals(root),
+  isLegacy: (path: string) => boolean = (path) => isLegacyAsset(root, path),
+): Record<string, Decision> {
   const decisions: Record<string, Decision> = { ...existing };
   for (const asset of requiredAssets(root)) {
     const previous = existing[asset.key];
-    const legacy = isLegacyAsset(root, asset.path);
+    const legacy = isLegacy(asset.path);
     if (!legacy && previous && !previous.legacy) continue;
     decisions[asset.key] = {
       status: legacy ? 'approved' : 'pending',

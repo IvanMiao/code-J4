@@ -16,8 +16,11 @@ describe('asset approval inputs', () => {
     expect(assets.every((asset) => /^[a-f0-9]{16}$/.test(asset.hash))).toBe(true);
   });
 
+  // Stands in for "matches origin/main" so the tests do not depend on what main currently holds.
+  const notMing = (path: string) => !/ming|shen/.test(path);
+
   it('seeds assets as legacy only when their files match origin/main', () => {
-    const seed = seedApprovals();
+    const seed = seedApprovals('.', {}, notMing);
     expect(seed['bg:ming_canal_street']).toMatchObject({ status: 'pending', legacy: false });
     expect(seed['sprite:shen']).toMatchObject({ status: 'pending', legacy: false });
     expect(seed['sprite:linxia']).toMatchObject({ status: 'approved', legacy: true, note: 'in main before the review flow' });
@@ -28,10 +31,11 @@ describe('asset approval inputs', () => {
     const existing = loadApprovals();
     const decision = {
       ...existing['bg:ming_canal_street'],
+      legacy: false,
       status: 'rejected' as const,
       note: 'owner review',
     };
-    const seed = seedApprovals('.', { ...existing, 'bg:ming_canal_street': decision });
+    const seed = seedApprovals('.', { ...existing, 'bg:ming_canal_street': decision }, notMing);
     expect(seed['bg:ming_canal_street']).toEqual(decision);
   });
 
