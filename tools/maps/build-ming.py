@@ -69,7 +69,7 @@ maps["ming_canal_street"] = tmj(4492, 540, "水鄉 · 文林閣前", "bg_canal_l
         scaleFar="0.34", scaleNear="0.375")
 oid[0] = 12
 maps["ming_scriptorium"] = tmj(960, 540, "經藏院 · 寫經房", "bg_scriptorium",
-        [BOX(110, 304, 140, 395), BOX(110, 323, 850, 342), BOX(110, 333, 850, 458)],
+        [BOX(70, 304, 140, 395), BOX(110, 323, 850, 342), BOX(110, 333, 850, 458)],
         [BOX(144, 341, 398, 458), BOX(850, 300, 960, 458)],
         {"player_start": (145, 336), "from_street": (145, 336), "debate_spot": (465, 452),
          "behind_chest": (350, 336), "left_extreme": (145, 336), "right_extreme": (835, 350)},
@@ -77,12 +77,12 @@ maps["ming_scriptorium"] = tmj(960, 540, "經藏院 · 寫經房", "bg_scriptori
          pt("monk_left", *pose_actor["monk_left"], {"depth": str(scene["poses"]["monk_left"]["depth"])}),
          pt("monk_right", *pose_actor["monk_right"], {"depth": str(scene["poses"]["monk_right"]["depth"])}),
          pt("linu", *pose_actor["linu"], {"depth": str(scene["poses"]["linu"]["depth"])})],
-        [rect("to_street", 0, 315, 140, 65, {"exit": "ming_canal_street:from_scriptorium", "face": "left"}),
+        [rect("to_street", 0, 315, 95, 65, {"exit": "ming_canal_street:from_scriptorium", "face": "left"}),
          rect("ming_reading_table", 430, 333, 220, 38, {"knot": "ming_reading_table", "face": "up"}),
          rect("ming_monk_left", 225, 286, 40, 30, {"knot": "ming_monk_left", "face": "up", "actor": "monk_left"}),
          rect("ming_monk_right", 720, 286, 170, 30, {"knot": "ming_monk_right", "face": "up", "actor": "monk_right"}),
-         rect("ming_sutra_chest", 145, 319, 95, 20, {"knot": "ming_sutra_chest", "face": "right"}),
-         rect("ming_linu", 255, 319, 80, 20, {"knot": "ming_linu", "face": "right", "actor": "linu"})],
+         rect("ming_sutra_chest", 145, 319, 95, 26, {"knot": "ming_sutra_chest", "face": "right"}),
+         rect("ming_linu", 255, 319, 80, 26, {"knot": "ming_linu", "face": "right", "actor": "linu"})],
         [amb("motes", 0, 0, 960, 380)],
         foreground=[
             ([(144, 348), (160, 330), (380, 330), (398, 348), (398, 456), (380, 466), (160, 466), (144, 452)], 466),

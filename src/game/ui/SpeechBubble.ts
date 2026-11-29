@@ -27,9 +27,17 @@ export class SpeechBubble {
     return this.root.visible;
   }
 
+  /** Screen rectangle of the open bubble. */
+  get bounds() {
+    return this.root.visible ? this.root.getBounds() : undefined;
+  }
+
   setDepth(depth: number) {
     this.root.setDepth(depth);
   }
+
+  /** Screen rectangles (heads) that narration must not cover. */
+  avoid: () => { x: number; y: number; width: number; height: number }[] = () => [];
 
   setFocusActor(id: string | null) {
     this.focusActorId = id;
@@ -107,6 +115,9 @@ export class SpeechBubble {
         tailDirection = placement === 'right' ? 'left' : 'right';
         tailY = Phaser.Math.Clamp(speakerY - y, 18, height - 18);
       }
+    }
+    if (!tailDirection && this.avoid().some((r) => r.x < x + width && r.x + r.width > x && r.y < y + height && r.y + r.height > y)) {
+      y = HEIGHT - height - 34; // narration moves below a head that reaches the top of the screen
     }
     const background = this.scene.add.graphics();
     if (tailDirection) {
