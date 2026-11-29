@@ -22,6 +22,7 @@ URL parameters while writing:
 | `?set=read_notice:true,has_snack:true` | set ink variables first |
 | `?map=library` | start on another map (`gate`, `avenue`, `library`, `archive`, `city_overpass`, `city_tenement`, `city_ferry`, `suburb_wireframe`, `suburb_dyeworks`, `suburb_breakwater`) |
 | `?style=hd` | old HD sample art (retro is the default) |
+| `?map=greybox_peel` | greybox test of the peel mechanic (see `docs/greybox/peel.md`) |
 | `?load=1` | load save slot 1 |
 
 Controls: arrows/WASD move, Space/Enter/Z talk and advance, ↑↓ choose, Esc menu (save / load). Walk off a map edge to go to the next map.

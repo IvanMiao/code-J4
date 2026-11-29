@@ -17,7 +17,7 @@ def rect(name, x, y, w, h, p):
     return {"id": nid(), "name": name, "x": x, "y": y, "width": w, "height": h, "properties": props(p)}
 H = {"face": "up", "hidden": "true"}
 def amb(kind, x, y, w, h, **p): return rect(kind, x, y, w, h, {"kind": kind, **{k: str(v) for k, v in p.items()}})
-def tmj(title, bg, walk, blocked, anchors, actors, triggers, foreground=(), ambient=(), bgm="campus_afternoon", ambience="campus_day", w_tiles=80, h_tiles=45):
+def tmj(title, bg, walk, blocked, anchors, actors, triggers, foreground=(), ambient=(), peels=(), bgm="campus_afternoon", ambience="campus_day", w_tiles=80, h_tiles=45):
     layer = lambda n, objs: {"type": "objectgroup", "name": n, "objects": objs}
     return {"type": "map", "orientation": "orthogonal", "width": w_tiles, "height": h_tiles, "tilewidth": 24, "tileheight": 24, "infinite": False,
             "version": "1.10", "tiledversion": "1.11.0",
@@ -27,7 +27,7 @@ def tmj(title, bg, walk, blocked, anchors, actors, triggers, foreground=(), ambi
                        layer("anchors", [pt(n, x, y) for n, (x, y) in anchors.items()]),
                        layer("actors", actors), layer("triggers", triggers),
                        layer("foreground", [dict(poly(f"fg{i}", p), properties=props({"baseline": str(b)})) for i, (p, b) in enumerate(foreground)]),
-                       layer("ambient", list(ambient))]}
+                       layer("ambient", list(ambient))] + ([layer("peels", list(peels))] if peels else [])}
 maps = {
     "gate": tmj("江城大学 · 校门", "bg_gate",
         [BOX(570, 410, 1920, 830), BOX(560, 830, 1920, 900), BOX(0, 410, 356, 940), BOX(356, 896, 590, 940), BOX(540, 820, 590, 940)],
@@ -72,9 +72,9 @@ maps = {
                  amb("leaves", 330, 770, 1590, 250, every=1100), amb("birds", 480, 480, 1440, 380, n=4),
                  amb("butterflies", 600, 400, 1300, 450, n=2), amb("motes", 0, 0, 600, 500), amb("glint", 352, 420, 4, 4, until="paw_library")]),
     "archive": tmj("江城大学 · 校史馆", "bg_archive",
-        [BOX(0, 445, 1920, 985), BOX(58, 40, 444, 445), BOX(512, 385, 1920, 445), BOX(798, 325, 1122, 385)],
+        [BOX(0, 445, 1920, 985), BOX(58, 40, 444, 445), BOX(512, 385, 1920, 445), [(798, 385), (798, 325), (864, 325), (864, 196), (1056, 196), (1056, 325), (1122, 325), (1122, 385)]],
         [BOX(56, 376, 150, 490), BOX(444, 0, 512, 492),
-         BOX(512, 0, 798, 385), BOX(798, 0, 1122, 285), BOX(1122, 0, 1440, 385),
+         BOX(512, 0, 798, 385), [(798, 0), (1122, 0), (1122, 285), (1060, 285), (1060, 160), (860, 160), (860, 285), (798, 285)], BOX(1122, 0, 1440, 385),
          BOX(576, 345, 730, 492),
          BOX(764, 280, 798, 492), BOX(1122, 280, 1156, 492),
          BOX(1196, 336, 1416, 496), BOX(1480, 340, 1740, 464),
@@ -82,7 +82,7 @@ maps = {
          BOX(636, 826, 864, 925),
          BOX(205, 885, 300, 1050), BOX(1140, 885, 1230, 1050), BOX(1645, 885, 1740, 1050)],
         {"from_library": (120, 640), "from_city": (1820, 640), "archive_steps": (960, 340), "boiler_front": (1845, 410)},
-        [],
+        [{"id": 9001, "name": "nika", "x": 960, "y": 215, "point": True, "properties": props({"knot": "archive_nika", "face": "down"})}],
         [rect("to_library", 0, 460, 25, 360, {"exit": "library:from_archive"}),
          rect("to_city_overpass", 1895, 460, 25, 360, {"exit": "city_overpass:from_archive"}),
          rect("archive_north_alley", 100, 40, 300, 45, {"knot": "archive_north_alley", "face": "up"}),
@@ -94,7 +94,8 @@ maps = {
          rect("courtyard_bench", 640, 800, 220, 40, {"knot": "courtyard_bench", "face": "down"})],
         [(octo(254, 800, 165, 135), 980), (octo(1184, 800, 165, 135), 980), (octo(1690, 800, 165, 135), 980)],
         ambient=[amb("leaves", 120, 680, 1700, 320, every=1100), amb("birds", 100, 460, 1700, 340, n=3),
-                 amb("motes", 50, 0, 450, 480), amb("butterflies", 1180, 330, 260, 180, n=2)]),
+                 amb("motes", 50, 0, 450, 480), amb("butterflies", 1180, 330, 260, 180, n=2), {"id": 9003, "name": "glint", "x": 1048, "y": 318, "width": 4, "height": 4, "properties": props({"kind": "glint", "until": "archive_peeled"})}],
+        peels=[{"id": 9002, "name": "archive_door", "x": 860, "y": 160, "width": 200, "height": 165}]),
     "city_overpass": tmj("老城区 · 九号高架桥底", "bg_city_overpass",
         [BOX(0, 460, 1920, 1080), BOX(1810, 390, 1920, 460)],
         [BOX(115, 340, 345, 476), BOX(54, 400, 164, 514),

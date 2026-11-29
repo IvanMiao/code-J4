@@ -16,6 +16,7 @@ export const UI_STRINGS = {
     gained: '获得',
     lost: '失去',
     reloaded: '剧本已热更新',
+    peel: '按住 空格 揭开',
   },
   hant: {
     controls: '方向鍵/WASD 移動 · Shift 跑步 · 空格/Enter 互動 · Esc 選單',
@@ -32,6 +33,7 @@ export const UI_STRINGS = {
     gained: '獲得',
     lost: '失去',
     reloaded: '劇本已熱更新',
+    peel: '按住 空格 揭開',
   },
 } as const;
 
