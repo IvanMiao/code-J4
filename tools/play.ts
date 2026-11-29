@@ -229,7 +229,8 @@ const ROUTES: Record<string, { query: string; play: (p: Player) => Promise<void>
       await p.walk(560, 452); await p.walk(760, 452).catch(() => undefined); // straight at Kuang
       await p.use('debate', 'ArrowRight', [1, 0, 0]);
       await p.expect('debate', { debate_done: true, debate_score: 3, debate_won: true, cat_off: true });
-      await p.walk(560, 420); await p.walk(285, 333); await p.use('cat', 'ArrowRight');
+      await p.walk(560, 420); await p.walk(285, 333); await p.useNothing('cat at its old spot', 'ArrowRight');
+      await p.walk(385, 333); await p.use('cat', 'ArrowRight'); await p.walk(285, 333);
       // The chest sits next to the door: pacing in front of it must not leave the room.
       await p.walk(150, 333); await p.walk(230, 333); await p.walk(150, 333);
       await p.useNothing('chest facing away', 'ArrowLeft');

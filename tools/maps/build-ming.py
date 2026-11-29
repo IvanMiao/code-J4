@@ -82,11 +82,12 @@ maps["ming_scriptorium"] = tmj(960, 540, "經藏院 · 寫經房", "bg_scriptori
          pt("monk_right", *pose_actor["monk_right"], {"depth": str(scene["poses"]["monk_right"]["depth"])}),
          pt("linu", *pose_actor["linu"], {"depth": str(scene["poses"]["linu"]["depth"])})],
         [rect("to_street", 0, 315, 95, 65, {"exit": "ming_canal_street:from_scriptorium", "face": "left"}),
+         rect("ming_linu_floor", 350, 319, 70, 26, {"knot": "ming_linu", "face": "right", "when": "cat_off"}),
          rect("ming_reading_table", 430, 333, 220, 38, {"knot": "ming_reading_table", "face": "up"}),
          rect("ming_monk_left", 225, 286, 40, 30, {"knot": "ming_monk_left", "face": "up", "actor": "monk_left"}),
          rect("ming_monk_right", 720, 286, 170, 30, {"knot": "ming_monk_right", "face": "up", "actor": "monk_right"}),
          rect("ming_sutra_chest", 145, 319, 95, 26, {"knot": "ming_sutra_chest", "face": "right"}),
-         rect("ming_linu", 255, 319, 80, 26, {"knot": "ming_linu", "face": "right", "actor": "linu"})],
+         rect("ming_linu", 255, 319, 80, 26, {"knot": "ming_linu", "face": "right", "actor": "linu", "unless": "cat_off"})],
         [amb("motes", 0, 0, 960, 380)],
         # Greybox: flat patches over the painted cat and lid until the open chest and the worm are painted.
         gprops=[

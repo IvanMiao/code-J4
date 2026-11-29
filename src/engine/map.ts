@@ -14,13 +14,13 @@ interface TiledMap { width: number; height: number; tilewidth: number; tileheigh
 
 export interface MapActor { id: string; x: number; y: number; knot: string | null; face: string; depth?: number }
 /** `face`: the direction the player must face to use it (i.e. the side it is used from). */
-export interface MapTrigger { id: string; x: number; y: number; width: number; height: number; knot: string; auto: boolean; face: string | null; hidden: boolean; actor?: string; icon?: string; sfx?: string }
+export interface MapTrigger { id: string; x: number; y: number; width: number; height: number; knot: string; auto: boolean; face: string | null; hidden: boolean; actor?: string; icon?: string; sfx?: string; /** Ink variables that switch it on / off. */ when?: string; unless?: string }
 
 /** Decorative life (fountain spray, swaying grass, birds…) placed in a rect; `kind` picks the effect. */
 export interface MapAmbient { kind: string; x: number; y: number; width: number; height: number; props: Record<string, string> }
 
 /** A piece of the background redrawn above actors whose feet are above `baseline` (tree canopies, roofs). */
-export interface MapForeground { polygon: Polygon; baseline: number; /** Ink variable that removes it once true. */ unless: string | null }
+export interface MapForeground { polygon: Polygon; baseline: number; /** Ink variable that removes it once true. */ unless?: string }
 
 /** A patch of the background the player can lift with `@peel`; it blocks walking until lifted. */
 export interface MapPeel { id: string; x: number; y: number; width: number; height: number }
@@ -176,10 +176,12 @@ export function parseMap(raw: string | TiledMap): FieldMap {
       actor: (prop(o, 'actor') as string) ?? undefined,
       icon: (prop(o, 'icon') as string) ?? undefined,
       sfx: (prop(o, 'sfx') as string) ?? undefined,
+      ...(prop(o, 'when') ? { when: String(prop(o, 'when')) } : {}),
+      ...(prop(o, 'unless') ? { unless: String(prop(o, 'unless')) } : {}),
     })),
     foreground: layer('foreground').map((o) => {
       const polygon = poly(o);
-      return { polygon, baseline: Number(prop(o, 'baseline') ?? Math.max(...polygon.map((p) => p.y))), unless: (prop(o, 'unless') as string) ?? null };
+      return { polygon, baseline: Number(prop(o, 'baseline') ?? Math.max(...polygon.map((p) => p.y))), ...(prop(o, 'unless') ? { unless: String(prop(o, 'unless')) } : {}) };
     }),
     ambient: layer('ambient').map((o) => ({
       ...rect(o), kind: String(prop(o, 'kind') ?? o.name),

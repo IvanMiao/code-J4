@@ -388,7 +388,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
           return { key: `actor:${a.id}`, actor: a, knot, at: { x: a.pos.x, y: a.pos.y - a.height - 4 }, icon: 'talk' };
         }
       }
-      for (const t of this.map.triggers) {
+      for (const t of this.liveTriggers()) {
         const faceOk = !t.face || t.face === 'up' || t.face === 'down' || t.face === this.player.face;
         if (faceOk && [p, above, probe].some((point) => inRect(point, t))) {
           return {
@@ -405,7 +405,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
       if (Math.hypot(probe.x - a.pos.x, probe.y - a.pos.y) < 50)
         return { key: `actor:${a.id}`, actor: a, knot, at: { x: a.pos.x, y: a.pos.y - a.height - 4 }, icon: 'talk' };
     }
-    for (const t of this.map.triggers) {
+    for (const t of this.liveTriggers()) {
       const hit = t.face ? t.face === this.player.face && inRect(probe, t) : inRect(probe, t) || inRect(p, t);
       if (hit) return {
         key: `trigger:${t.id}`, trigger: t, actor: t.actor ? this.actors.get(t.actor) : undefined, knot: t.knot,
@@ -758,6 +758,11 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
   }
 
   /** The player holds the interact key to fold a background patch away; letting go lets it fall back. */
+  private liveTriggers() {
+    const vars = this.runner.variables();
+    return this.map.triggers.filter((t) => (!t.when || !!vars[t.when]) && !(t.unless && !!vars[t.unless]));
+  }
+
   private clearProp(p: { on: boolean; items: Phaser.GameObjects.GameObject[]; tweens: Phaser.Tweens.Tween[] }) {
     for (const t of p.tweens) t.remove();
     for (const o of p.items) o.destroy();
