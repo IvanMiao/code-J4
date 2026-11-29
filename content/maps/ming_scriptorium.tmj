@@ -413,7 +413,7 @@
      "x": 145,
      "y": 319,
      "width": 95,
-     "height": 20,
+     "height": 26,
      "properties": [
       {
        "name": "knot",
@@ -433,7 +433,7 @@
      "x": 255,
      "y": 319,
      "width": 80,
-     "height": 20,
+     "height": 26,
      "properties": [
       {
        "name": "knot",

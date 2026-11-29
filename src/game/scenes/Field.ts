@@ -368,7 +368,9 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
       for (const a of this.actors.values()) {
         const knot = this.map.actors.find((m) => m.id === a.id)?.knot;
         if (a === this.player || !knot || !a.sprite.visible) continue;
-        if (Math.hypot(probe.x - a.pos.x, probe.y - a.pos.y) < Math.max(60, this.standoff(a) + 20)) {
+        // Wide sprites keep the player further away than 60px, but only on their own row.
+        const sameRow = Math.abs(p.y - a.pos.y) < 20 && Math.abs(probe.x - a.pos.x) < this.standoff(a) + 20;
+        if (sameRow || Math.hypot(probe.x - a.pos.x, probe.y - a.pos.y) < 60) {
           return { key: `actor:${a.id}`, actor: a, knot, at: { x: a.pos.x, y: a.pos.y - a.height - 4 }, icon: 'talk' };
         }
       }

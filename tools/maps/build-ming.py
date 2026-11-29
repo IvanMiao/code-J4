@@ -81,8 +81,8 @@ maps["ming_scriptorium"] = tmj(960, 540, "經藏院 · 寫經房", "bg_scriptori
          rect("ming_reading_table", 430, 333, 220, 38, {"knot": "ming_reading_table", "face": "up"}),
          rect("ming_monk_left", 225, 286, 40, 30, {"knot": "ming_monk_left", "face": "up", "actor": "monk_left"}),
          rect("ming_monk_right", 720, 286, 170, 30, {"knot": "ming_monk_right", "face": "up", "actor": "monk_right"}),
-         rect("ming_sutra_chest", 145, 319, 95, 20, {"knot": "ming_sutra_chest", "face": "right"}),
-         rect("ming_linu", 255, 319, 80, 20, {"knot": "ming_linu", "face": "right", "actor": "linu"})],
+         rect("ming_sutra_chest", 145, 319, 95, 26, {"knot": "ming_sutra_chest", "face": "right"}),
+         rect("ming_linu", 255, 319, 80, 26, {"knot": "ming_linu", "face": "right", "actor": "linu"})],
         [amb("motes", 0, 0, 960, 380)],
         foreground=[
             ([(144, 348), (160, 330), (380, 330), (398, 348), (398, 456), (380, 466), (160, 466), (144, 452)], 466),

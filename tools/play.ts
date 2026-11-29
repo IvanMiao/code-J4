@@ -193,7 +193,9 @@ const ROUTES: Record<string, { query: string; play: (p: Player) => Promise<void>
       await p.walk(beside.x, 425); await p.walk(3800, 425); await p.walk(4100, 440); // around him
       await p.leave('scriptorium', 'ArrowUp', 'ming_scriptorium');
 
-      await p.walk(540, 345); await p.use('reading-table', 'ArrowUp');
+      // Its right end is a row behind Kuang: facing him from there must read the table, not start the debate.
+      await p.walk(640, 345); await p.use('reading-table', 'ArrowRight');
+      await p.expect('reading table', { seen_notes: true, debate_done: false });
       await p.walk(285, 333); await p.use('cat-before-debate', 'ArrowRight');
       await p.walk(165, 333); await p.use('chest-before-debate', 'ArrowRight');
       await p.expect('chest before the debate', { found_maiwang: false });
