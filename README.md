@@ -11,7 +11,7 @@ Web first (Phaser 4 + TypeScript + Vite). Chinese first, English later.
 ```bash
 npm install
 npm run dev          # http://localhost:5173
-npm run check        # typecheck + tests + lint:story + sim
+npm run check        # typecheck + tests + lint:story + sim + smoke
 ```
 
 URL parameters while writing:
@@ -52,6 +52,7 @@ Checks:
 npm run lint:story                      # unknown commands, actors, anchors, items, audio, portraits, duplicate line ids, missing knots
 npm run sim                             # plays every knot through every choice and battle outcome, headless
 npm run sim -- --print nika_talk --pick 1,0
+npm run smoke                           # boots every map in headless Chrome; fails on errors or a blank canvas (CHROME_PATH to pick a browser)
 npm run story:ids                       # adds #line:<knot>_<n> to lines that lack one
 ```
 

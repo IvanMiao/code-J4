@@ -761,7 +761,11 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
     if (this.loopIds[kind] === id) return;
     this.loopIds[kind] = id;
     const old = this.loops[kind];
-    if (old) this.tweens.add({ targets: old, volume: 0, duration: fade * 1000, onComplete: () => old.destroy() });
+    if (old) {
+      // A fade-in still running on `old` would write to it after destroy().
+      this.tweens.killTweensOf(old);
+      this.tweens.add({ targets: old, volume: 0, duration: fade * 1000, onComplete: () => old.destroy() });
+    }
     this.loops[kind] = undefined;
     const key = `${kind}:${id}`;
     if (id === 'stop' || !this.cache.audio.exists(key)) return;
