@@ -9,7 +9,7 @@ export interface CommandSpec {
   help: string;
 }
 
-export type ArgKind = 'actor' | 'map' | 'anchor' | 'actorOrAnchor' | 'dir' | 'emote' | 'number' | 'audio' | 'item' | 'id' | 'inOut';
+export type ArgKind = 'actor' | 'map' | 'anchor' | 'actorOrAnchor' | 'dir' | 'emote' | 'number' | 'audio' | 'item' | 'id' | 'inOut' | 'peel';
 
 export const COMMANDS: Record<string, CommandSpec> = {
   bgm: { args: ['audio'], options: { fade: 'number' }, help: 'Play looping music: @bgm campus_afternoon fade=2  (@bgm stop to stop)' },
@@ -27,6 +27,7 @@ export const COMMANDS: Record<string, CommandSpec> = {
   goto: { args: ['map', 'anchor'], help: 'Travel to an anchor on another map: @goto ming_village gate' },
   give: { args: ['item'], options: { n: 'number' }, help: 'Add an item to the bag: @give fish_snack n=1' },
   take: { args: ['item'], options: { n: 'number' }, help: 'Remove an item from the bag: @take cat_treat' },
+  peel: { args: ['peel'], help: 'Let the player lift a patch of the background (a `peels` object on the map): @peel wall' },
   battle: {
     args: ['id'],
     outcomes: { variable: 'battle_result', values: ['win', 'lose'] },

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import type { Cast, Item } from '../../src/engine/content.ts';
@@ -9,6 +9,8 @@ import { COMMANDS, DIRS, EMOTES, type ArgKind } from '../../src/story/commands.t
 import type { CommandEvent } from '../../src/story/parse.ts';
 
 export const STORY_ENTRY = 'content/story/main.ink';
+/** `content/greybox` holds mechanic test maps: no art, so no art approval. */
+export const MAP_DIRS = ['content/maps', 'content/greybox'];
 
 export interface AudioManifest {
   bgm?: Record<string, { prompt: string; seconds: number }>;
@@ -32,9 +34,10 @@ export interface Content {
 const yaml = <T>(path: string): T => parse(readFileSync(path, 'utf8')) as T;
 
 export function loadContent(root = '.'): Content {
-  const mapDir = join(root, 'content/maps');
   const maps: Record<string, FieldMap> = {};
-  for (const f of readdirSync(mapDir).filter((f) => f.endsWith('.tmj'))) maps[f.replace(/\.tmj$/, '')] = parseMap(readFileSync(join(mapDir, f), 'utf8'));
+  for (const mapDir of MAP_DIRS.map((dir) => join(root, dir)).filter((dir) => existsSync(dir))) {
+    for (const f of readdirSync(mapDir).filter((f) => f.endsWith('.tmj'))) maps[f.replace(/\.tmj$/, '')] = parseMap(readFileSync(join(mapDir, f), 'utf8'));
+  }
   const artRoot = join(root, 'public/art');
   const artByDir = Object.fromEntries(readdirSync(artRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -63,6 +66,7 @@ function checkArg(kind: ArgKind, value: string, cmd: string, c: Content): string
     case 'dir': return ok((DIRS as readonly string[]).includes(value), 'direction');
     case 'emote': return ok((EMOTES as readonly string[]).includes(value), `emote (use ${EMOTES.join(' ')})`);
     case 'number': return ok(value !== '' && !isNaN(Number(value)), 'number');
+    case 'peel': return ok(Object.values(c.maps).some((m) => m.peels.some((p) => p.id === value)), 'peel (a `peels` object on a map)');
     case 'inOut': return ok(value === 'in' || value === 'out', 'value (in/out)');
     case 'item': return ok(value in c.items, 'item (content/data/items.yaml)');
     case 'id': return ok(value in c.encounters, 'encounter (content/data/encounters.yaml)');

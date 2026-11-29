@@ -8,7 +8,7 @@ import { ChoiceMenu } from '../ui/ChoiceMenu.ts';
 import { SpeechBubble } from '../ui/SpeechBubble.ts';
 import type { BattleData } from './Battle.ts';
 import { speakerResolver } from '../../engine/content.ts';
-import { armExits, exitEdge, inRect, pickExit, type MapExit, type MapTrigger } from '../../engine/map.ts';
+import { armExits, exitEdge, inRect, pickExit, type MapExit, type MapPeel, type MapTrigger } from '../../engine/map.ts';
 import { addItem, readSave, writeSave, type ActorState } from '../../engine/save.ts';
 import { DIRS, type Dir } from '../../story/commands.ts';
 import type { CommandEvent, LineEvent } from '../../story/parse.ts';
@@ -20,6 +20,12 @@ const WALK_SPEED = 250;
 const RUN_SPEED = 420;
 const ACCELERATION = 2400;
 const speakerOf = speakerResolver(cast);
+
+const PEEL_MS = 900;
+const peelPolygon = (p: MapPeel): Vec[] => [
+  { x: p.x, y: p.y }, { x: p.x + p.width, y: p.y }, { x: p.x + p.width, y: p.y + p.height }, { x: p.x, y: p.y + p.height },
+];
+const shade = (v: number): [number, number, number] => [Math.round(255 * v), Math.round(255 * v), Math.round(255 * v)];
 
 type Target = { key: string; actor?: Actor; trigger?: MapTrigger; knot: string; at: Vec; icon: string };
 export class FieldScene extends Phaser.Scene implements StoryHost {
@@ -60,6 +66,10 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
   private paperGrain?: Phaser.GameObjects.TileSprite;
   private frameOverlay!: Phaser.GameObjects.Graphics;
   private fg: Phaser.GameObjects.Image[] = [];
+  private peeled = new Set<string>();
+  private peelHoles: Phaser.GameObjects.Graphics[] = [];
+  private peelFlaps = new Map<string, Phaser.GameObjects.Image>();
+  private blocked: Vec[][] = [];
   private ambient?: Ambient;
   private areaLabel!: Phaser.GameObjects.Text;
   private controlsLine!: Phaser.GameObjects.Text;
@@ -118,7 +128,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
     this.placeMap(params.get('map') ?? START.map, START.anchor);
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT,SPACE,ENTER,Z') as Record<string, Phaser.Input.Keyboard.Key>;
     for (const k of ['SPACE', 'ENTER', 'Z']) kb.on(`keydown-${k}`, () => this.confirm());
     kb.on('keydown-UP', () => this.choices.move(-1));
     kb.on('keydown-DOWN', () => this.choices.move(1));
@@ -161,7 +171,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
       const len = Math.hypot(dx, dy), d = (this.currentSpeed * dt) / 1000;
       this.player.face = this.map.view === 'side' ? sideFacing(dx, this.player.face) : facingOf(dx, dy, this.player.face);
       const climb = this.map.view === 'side' ? 1.2 : 0;
-      this.player.setPos(step(this.player.pos, { x: (dx / len) * d, y: (dy / len) * d }, this.map.walkable, this.map.blocked, undefined, climb));
+      this.player.setPos(step(this.player.pos, { x: (dx / len) * d, y: (dy / len) * d }, this.map.walkable, this.blocked, undefined, climb));
       this.player.setMoving(true, this.currentSpeed / 190);
       this.armedExits = armExits(this.map.exits, this.player.pos, this.armedExits);
       const exitFacing = this.map.view === 'side' ? facingOf(dx, dy, this.player.face) : this.player.face;
@@ -260,6 +270,8 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
         this.toast(`${n > 0 ? UI_STRINGS[this.map.script].gained : UI_STRINGS[this.map.script].lost}　${items[a0]?.name ?? a0}${Math.abs(n) > 1 ? ` ×${Math.abs(n)}` : ''}`);
         return;
       }
+      case 'peel':
+        return this.peel(a0);
       case 'battle':
         return this.battle(a0);
       case 'goto':
@@ -619,6 +631,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
       : undefined;
     for (const f of this.fg) f.destroy();
     this.fg = m.foreground.map((f, i) => this.cutout(`fg:${this.mapId}:${i}`, f.polygon, f.baseline));
+    this.placePeels();
     this.ambient?.destroy();
     this.ambient = new Ambient(this, `bg:${this.mapId}`, m.width, m.height, m.ambient, (v) => !!this.runner.variables()[v], (id, options) => this.sfx(id, options));
     for (const a of m.actors) {
@@ -677,6 +690,53 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
     this.areaLabel.setVisible(!m.paintedTitle);
   }
 
+  private placePeels() {
+    for (const o of [...this.peelHoles, ...this.peelFlaps.values()]) o.destroy();
+    this.peelFlaps.clear();
+    this.peelHoles = this.map.peels.map((p) => {
+      // Greybox look for the layer underneath: blank paper with a construction grid.
+      const g = this.add.graphics().setDepth(-0.5);
+      g.fillStyle(0xf2efe6).fillRect(p.x, p.y, p.width, p.height).lineStyle(1, 0x7fa3c7, 0.6);
+      for (let x = p.x; x <= p.x + p.width; x += 40) g.lineBetween(x, p.y, x, p.y + p.height);
+      for (let y = p.y; y <= p.y + p.height; y += 40) g.lineBetween(p.x, y, p.x + p.width, y);
+      g.lineStyle(3, 0x1a120a, 0.5).strokeRect(p.x + 2, p.y + 2, p.width - 4, p.height - 4);
+      if (!this.peeled.has(`${this.mapId}:${p.id}`)) {
+        // Drawn above actors standing inside the patch, below anyone in front of it.
+        this.peelFlaps.set(p.id, this.cutout(`peel:${this.mapId}:${p.id}`, peelPolygon(p), p.y + p.height - 1));
+      }
+      return g;
+    });
+    this.blocked = [...this.map.blocked, ...this.map.peels.filter((p) => this.peelFlaps.has(p.id)).map(peelPolygon)];
+  }
+
+  /** The player holds the interact key to fold a background patch away; letting go lets it fall back. */
+  private async peel(id: string) {
+    const flap = this.peelFlaps.get(id);
+    if (!flap) return;
+    this.dialogue.hide();
+    const full = flap.scaleX;
+    const prompt = this.add.text(WIDTH / 2, HEIGHT - 60, UI_STRINGS[this.map.script].peel, {
+      fontFamily: FONT, fontSize: '24px', color: '#ffe7a3', backgroundColor: '#131b2fe6', padding: { x: 14, y: 8 },
+    }).setOrigin(0.5).setDepth(10_200).setScrollFactor(0);
+    let progress = 0;
+    await new Promise<void>((done) => {
+      const tick = (_t: number, dt: number) => {
+        const held = this.keys.SPACE.isDown || this.keys.ENTER.isDown || this.keys.Z.isDown;
+        progress = Phaser.Math.Clamp(progress + (held ? dt / PEEL_MS : -dt / (PEEL_MS / 2)), 0, 1);
+        flap.setScale(full * (1 - progress), full).setTint(Phaser.Display.Color.GetColor(...shade(1 - progress * 0.5)));
+        if (progress < 1) return;
+        this.events.off('update', tick);
+        done();
+      };
+      this.events.on('update', tick);
+    });
+    prompt.destroy();
+    flap.destroy();
+    this.peelFlaps.delete(id);
+    this.peeled.add(`${this.mapId}:${id}`);
+    this.blocked = [...this.map.blocked, ...this.map.peels.filter((p) => this.peelFlaps.has(p.id)).map(peelPolygon)];
+  }
+
   private setPaperTheme(paper: boolean) {
     const text = UI_STRINGS[this.map.script];
     this.controlsLine.setText(text.controls);
@@ -695,13 +755,14 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
   saveGame(slot: number) {
     const actors: Record<string, ActorState> = {};
     for (const [id, a] of this.actors) actors[id] = { ...a.pos, face: a.face, visible: a.sprite.visible };
-    return writeSave(localStorage, slot, { map: this.mapId, maps: { ...this.mapState, [this.mapId]: {} }, actors, inventory: { ...this.inventory }, ink: this.runner.saveState(), introDone: this.introDone });
+    return writeSave(localStorage, slot, { map: this.mapId, maps: { ...this.mapState, [this.mapId]: {} }, actors, inventory: { ...this.inventory }, peeled: [...this.peeled], ink: this.runner.saveState(), introDone: this.introDone });
   }
 
   loadGame(slot: number): boolean {
     const data = readSave(localStorage, slot);
     if (!data) return false;
     this.mapState = { ...(data.maps ?? {}) };
+    this.peeled = new Set(data.peeled ?? []);
     this.placeMap(data.map, null, false);
     for (const [id, s] of Object.entries(data.actors)) {
       const a = this.actors.get(id) ?? this.spawn(id, s);
