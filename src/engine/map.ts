@@ -22,6 +22,9 @@ export interface MapAmbient { kind: string; x: number; y: number; width: number;
 /** A piece of the background redrawn above actors whose feet are above `baseline` (tree canopies, roofs). */
 export interface MapForeground { polygon: Polygon; baseline: number }
 
+/** A patch of the background the player can lift with `@peel`; it blocks walking until lifted. */
+export interface MapPeel { id: string; x: number; y: number; width: number; height: number }
+
 export interface MapImageLayer {
   id: string;
   image: string;
@@ -96,6 +99,7 @@ export interface FieldMap {
   foreground: MapForeground[];
   ambient: MapAmbient[];
   layers: MapImageLayer[];
+  peels: MapPeel[];
 }
 
 const prop = (o: { properties?: TiledProperty[] }, name: string) => o.properties?.find((p) => p.name === name)?.value;
@@ -164,6 +168,7 @@ export function parseMap(raw: string | TiledMap): FieldMap {
       ...rect(o), kind: String(prop(o, 'kind') ?? o.name),
       props: Object.fromEntries((o.properties ?? []).map((p) => [p.name, String(p.value)])),
     })),
+    peels: layer('peels').map(rect),
     layers: map.layers.filter((l) => l.type === 'imagelayer').map((l) => ({
       id: String(l.id ?? l.name),
       image: String(l.image ?? ''),

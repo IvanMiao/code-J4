@@ -12,6 +12,8 @@ export interface SaveData {
   /** Actor overrides on maps the player is not on. */
   maps?: Record<string, Record<string, ActorState>>;
   inventory: Record<string, number>;
+  /** Lifted background patches, as `map:peel`. */
+  peeled?: string[];
   ink: string;
   introDone: boolean;
 }

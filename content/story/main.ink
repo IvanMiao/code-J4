@@ -4,6 +4,7 @@
 // Cats only ever meow out loud; the text box shows what they mean.
 
 INCLUDE ming.ink
+INCLUDE greybox.ink
 
 VAR met_nika = false
 VAR read_notice = false
