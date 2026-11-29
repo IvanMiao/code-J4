@@ -54,7 +54,8 @@ npm run lint:story                      # unknown commands, actors, anchors, ite
 npm run sim                             # plays every knot through every choice and battle outcome, headless
 npm run sim -- --print nika_talk --pick 1,0
 npm run smoke                           # boots every map in headless Chrome; fails on errors or a blank canvas (CHROME_PATH to pick a browser)
-npm run play                            # plays the Ming line with real key presses; fails if it cannot be finished, a trigger fires from the wrong side, or a text box hides a face (-- --shots DIR saves one picture per beat)
+npm run play                            # plays the Ming line with real key presses; fails if it cannot be finished, a trigger fires from the wrong side, a text box hides a face, or a beat in tools/lib/beats.ts is not reached
+npm run storyboard                      # same run, saving one picture per beat to storyboard/<route>/ (sheet.png, index.html); approve each beat in npm run review. A beat returns to pending when its map, its map's sprites, the hand fonts or its knot's text change
 npm run story:ids                       # adds #line:<knot>_<n> to lines that lack one
 ```
 
