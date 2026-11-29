@@ -13,7 +13,7 @@ import { addItem, readSave, writeSave, type ActorState } from '../../engine/save
 import { DIRS, type Dir } from '../../story/commands.ts';
 import type { CommandEvent, LineEvent } from '../../story/parse.ts';
 import { StoryRunner, type StoryHost } from '../../story/runner.ts';
-import { facingOf, facingVec, sideFacing, step, type Vec, REACH } from '../../engine/walk.ts';
+import { facingOf, facingVec, sideFacing, step, walkableFoot, type Vec, REACH } from '../../engine/walk.ts';
 import { UI_STRINGS } from '../ui/strings.ts';
 
 const WALK_SPEED = 250;
@@ -89,6 +89,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
 
     this.dialogueBox = new DialogueBox(this);
     this.speechBubble = new SpeechBubble(this, (id) => this.actors.get(id));
+    this.speechBubble.avoid = () => [...this.actors.values()].filter((a) => a.sprite.visible && !a.isPose).map((a) => this.headRect(a));
     this.dialogue = this.dialogueBox;
     this.choices = new ChoiceMenu(this);
     this.hintRoot = this.add.container(0, 0).setDepth(9_000).setAlpha(0).setVisible(false);
@@ -161,7 +162,11 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
       const len = Math.hypot(dx, dy), d = (this.currentSpeed * dt) / 1000;
       this.player.face = this.map.view === 'side' ? sideFacing(dx, this.player.face) : facingOf(dx, dy, this.player.face);
       const climb = this.map.view === 'side' ? 1.2 : 0;
-      this.player.setPos(step(this.player.pos, { x: (dx / len) * d, y: (dy / len) * d }, this.map.walkable, this.map.blocked, undefined, climb));
+      const delta = { x: (dx / len) * d, y: (dy / len) * d }, people = this.actorBlocks();
+      let next = step(this.player.pos, delta, this.map.walkable, this.map.blocked, undefined, climb);
+      // Slopes may nudge the player up or down; people may not, or holding a direction slips past them.
+      if (people.length && !walkableFoot(next, this.map.walkable, people)) next = step(this.player.pos, delta, this.map.walkable, [...this.map.blocked, ...people]);
+      this.player.setPos(next);
       this.player.setMoving(true, this.currentSpeed / 190);
       this.armedExits = armExits(this.map.exits, this.player.pos, this.armedExits);
       const exitFacing = this.map.view === 'side' ? facingOf(dx, dy, this.player.face) : this.player.face;
@@ -175,6 +180,25 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
       this.player.setMoving(false);
     }
     this.updateHint(this.target());
+  }
+
+  /** Half the gap kept between the player and a standing character; sheets are about half empty margin. */
+  private standoff(a: Actor) {
+    return (a.sprite.displayWidth + this.player.sprite.displayWidth) * 0.25;
+  }
+
+  /** Side-view maps: standing characters the player can talk to block the ground they stand on. */
+  private actorBlocks(): Vec[][] {
+    if (this.map.view !== 'side') return [];
+    const p = this.player.pos, blocks: Vec[][] = [];
+    for (const a of this.actors.values()) {
+      if (a === this.player || a.isPose || !a.sprite.visible || !this.map.actors.find((m) => m.id === a.id)?.knot) continue;
+      const w = this.standoff(a), h = 14;
+      // An actor that walked onto the player must not trap them.
+      if (Math.abs(p.x - a.pos.x) < w && Math.abs(p.y - a.pos.y) < h) continue;
+      blocks.push([{ x: a.pos.x - w, y: a.pos.y - h }, { x: a.pos.x + w, y: a.pos.y - h }, { x: a.pos.x + w, y: a.pos.y + h }, { x: a.pos.x - w, y: a.pos.y + h }]);
+    }
+    return blocks;
   }
 
   private bindPlayerFootsteps(actor: Actor) {
@@ -206,7 +230,24 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
   }
 
   async choose(options: string[]) {
-    return this.choices.show(options);
+    return this.choices.show(options, this.dialogue === this.speechBubble ? this.choiceSpot(options) : {});
+  }
+
+  /** Screen rectangle of an actor's head and shoulders. */
+  private headRect(a: Actor) {
+    const b = a.sprite.getBounds(), cam = this.cameras.main;
+    return { x: (b.x - cam.scrollX) * cam.zoom + cam.x, y: (b.y - cam.scrollY) * cam.zoom + cam.y, width: b.width * cam.zoom, height: b.height * cam.zoom * 0.4 };
+  }
+
+  /** Where a choice box hides the least of the open bubble and of the faces around the player. */
+  private choiceSpot(options: string[]) {
+    const { width, height } = this.choices.measure(options);
+    const near = [...this.actors.values()].filter((a) => a.sprite.visible && Math.abs(a.pos.x - this.player.pos.x) < 220);
+    const avoid = [...near.map((a) => this.headRect(a)), ...(this.speechBubble.bounds ? [this.speechBubble.bounds] : [])];
+    const hidden = (x: number, y: number) => avoid.reduce((sum, r) => sum
+      + Math.max(0, Math.min(x + width, r.x + r.width) - Math.max(x, r.x)) * Math.max(0, Math.min(y + height, r.y + r.height) - Math.max(y, r.y)), 0);
+    const spots = [380 - height, HEIGHT - height - 30, 16].flatMap((y) => [940 - width, 20].map((x) => ({ x, y })));
+    return spots.reduce((best, s) => (hidden(s.x, s.y) < hidden(best.x, best.y) ? s : best));
   }
 
   async command(c: CommandEvent): Promise<string | void> {
@@ -327,7 +368,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
       for (const a of this.actors.values()) {
         const knot = this.map.actors.find((m) => m.id === a.id)?.knot;
         if (a === this.player || !knot || !a.sprite.visible) continue;
-        if (Math.hypot(probe.x - a.pos.x, probe.y - a.pos.y) < 60) {
+        if (Math.hypot(probe.x - a.pos.x, probe.y - a.pos.y) < Math.max(60, this.standoff(a) + 20)) {
           return { key: `actor:${a.id}`, actor: a, knot, at: { x: a.pos.x, y: a.pos.y - a.height - 4 }, icon: 'talk' };
         }
       }

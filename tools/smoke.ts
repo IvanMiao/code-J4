@@ -7,25 +7,14 @@
  *   npm run smoke -- gate library only these maps
  *   CHROME_PATH=/path/to/chrome   use this browser instead of the installed Chrome
  */
-import { existsSync, readdirSync } from 'node:fs';
-import { chromium, type Browser } from 'playwright-core';
+import { readdirSync } from 'node:fs';
+import type { Browser } from 'playwright-core';
 import sharp from 'sharp';
 import { createServer } from 'vite';
+import { launch } from './lib/browser.ts';
+
 
 const SETTLE_MS = 2500; // longer than the map's loop fade-in, so audio tween races surface
-const CHROME_PATHS = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
-
-async function launch(): Promise<Browser> {
-  const args = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
-  const executablePath = process.env.CHROME_PATH ?? CHROME_PATHS.find((p) => existsSync(p));
-  try {
-    return await chromium.launch(executablePath ? { executablePath, args } : { channel: 'chrome', args });
-  } catch (e) {
-    throw new Error(`smoke: could not start Chrome; install it or set CHROME_PATH.\n${(e as Error).message}`);
-  }
-}
-
 async function visit(browser: Browser, base: string, label: string, query: string): Promise<string[]> {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   const errors: string[] = [];

@@ -64,7 +64,7 @@ describe('story', () => {
         ...content.maps,
         ming_scriptorium: {
           ...map,
-          anchors: { ...map.anchors, from_street: { x: 125, y: 350 } },
+          anchors: { ...map.anchors, from_street: { x: 80, y: 350 } },
         },
         ming_canal_street: {
           ...canal,
