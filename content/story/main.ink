@@ -133,6 +133,7 @@ VAR demo_done = false
 -> END
 = again
 { nika_trust < 1: -> retry }
+{ not nika_quest: -> speaks }
 { paw_stickers >= 3 && not nika_paw_told: -> paw_secret }
 { nika_paw_told:
     尼卡: 校史馆。门的右下角。 #calm #line:nika_talk_15
