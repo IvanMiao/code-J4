@@ -67,6 +67,8 @@ function mapSceneData(map: FieldMap) {
     ...(map.layers.length ? { layers: map.layers } : {}),
     ...(map.paperGrain > 0 ? { paperGrain: map.paperGrain } : {}),
     ...(map.paintedTitle ? { paintedTitle: true } : {}),
+    ...(map.peels.length ? { peels: map.peels } : {}),
+    ...(map.props.length ? { props: map.props } : {}),
     script: map.script,
     player: map.player,
     dialogue: map.dialogue,

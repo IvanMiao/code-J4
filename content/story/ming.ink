@@ -12,6 +12,13 @@ VAR debate_done = false
 VAR debate_score = 0
 VAR kuang_hint = false
 VAR found_maiwang = false
+// 辯難：贏了禿翁把貓叫開；輸了要自己去橋下拿肉把貓引開。
+VAR debate_won = false
+VAR has_bait = false
+VAR cat_off = false
+// 開箱後看得出多少，取決於找到幾條線索。
+VAR saw_taught = false
+VAR saw_margin = false
 
 === ming_intro ===
 @fade out time=0
@@ -51,6 +58,13 @@ VAR found_maiwang = false
 
 === ming_bridge ===
 橋下泊著一隻烏篷船，船頭曬著一疊刻版。
+{ debate_done and not debate_won and not has_bait and not cat_off:
+    船尾晾著一條曬好的肉。
+    沈硯: 船上的，這條肉我拿走。回頭縣裏給你銅文。 #calm
+    ~ has_bait = true
+    船上的人沒抬頭，點了點頭。
+    -> END
+}
 沈硯: 版子從書坊運到寺裏對校，走的是水路。 #calm
 -> END
 
@@ -92,7 +106,7 @@ VAR found_maiwang = false
 { debate_done: -> after }
 禿翁: 縣裏來的？來抓我，還是來抓蟲？ #amused
 沈硯: 文林閣的《列仙傳》，「仙」字一夜之間全沒了。有人說，是您批書批出了妖。 #calm
-禿翁: 好。那就辯一辯。辯輸了，你把我帶走；辯贏了，我替你找那隻蟲。 #amused
+禿翁: 好。那就辯一辯。你辯贏了，我替你找那隻蟲；辯輸了，蟲你自己找。 #amused
 @sfx page_turn
 禿翁: 頭一問：書上的「仙」字沒了，書就壞了麼？ #stern
 * [字沒了，書便不全，當然是壞了。]
@@ -120,40 +134,95 @@ VAR found_maiwang = false
     沈硯: 為了〔升遷｜〕……查明真相。 #calm
     禿翁: 你那半句話，我聽見了。 #amused
 - ~ debate_done = true
-{ debate_score >= 2:
-    禿翁: 罷了，算你贏。蟲不是我養的，可我知道它昨夜去了哪裏。 #calm
-- else:
-    禿翁: 你沒說服我，我也沒說服你。辯難本來就不分輸贏。 #amused
-}
-禿翁: 問問那隻貓。它一直趴在經箱上，比我們都先到。 #calm
 ~ kuang_hint = true
+{ debate_score >= 2:
+    ~ debate_won = true
+    禿翁: 罷了，算你贏。輸了就是輸了，我替你找。 #calm
+    禿翁: 蟲不是我養的，可我知道它昨夜去了哪裏。 #calm
+    @face kuang left
+    禿翁: 狸奴，下來。那不是你的箱子。 #stern
+    @sfx meow_annoyed
+    ~ cat_off = true
+    @wait 0.7
+    貓從經箱上跳了下來，蹲在地上，還望著箱縫。
+    禿翁: 蟲在箱子裏。去看。 #calm
+- else:
+    禿翁: 你沒說服我。輸了就是輸了，蟲你自己找。 #amused
+    禿翁: 給你指條路：那隻貓趴在經箱上，比我們都先到。它不理官差，只理肉。 #calm
+}
 -> END
 = after
-禿翁: 去看經箱，別看我。 #amused
+{ debate_won or cat_off:
+    禿翁: 去看經箱，別看我。 #amused
+- else:
+    禿翁: 貓只理肉。橋下的船上有。別看我。 #amused
+}
 -> END
 
 === ming_linu ===
-狸奴: 喵。 #calm
-{ kuang_hint:
-    狸奴: 箱子裏有東西在啃紙。我守了一夜了。 #smug
-- else:
-    狸奴: 別吵，我在守夜。 #annoyed
+{ cat_off:
+    貓蹲在地上，望著箱縫，尾一下一下地動。
+    -> END
 }
+狸奴: 喵。 #calm
+{ not debate_done:
+    狸奴: 別吵，我在守夜。 #annoyed
+    -> END
+}
+狸奴: 箱子裏有東西在啃紙。我守了一夜了。 #smug
+{ not has_bait:
+    狸奴: 想要我下去？拿肉來。 #annoyed
+    -> END
+}
+沈硯把肉條放在地上。
+@sfx meow_smug
+~ cat_off = true
+@wait 0.7
+貓看了看肉，又看了看箱子，跳了下來。
 -> END
 
 === ming_sutra_chest ===
-{ not kuang_hint:
+{ found_maiwang: -> again }
+{ not cat_off:
     一口朱漆經箱，銅鎖扣著。貓趴在上面，沒有要走的意思。
+    { debate_done: 沈硯: 貓不走，箱子動不了。 #calm }
     -> END
 }
-{ found_maiwang: -> again }
 @sfx page_turn
-箱子裏是一卷敦煌來的舊寫經。紙縫裏，一條細細的銀色小蟲在發光。
 ~ found_maiwang = true
+箱子裏是一卷敦煌來的舊寫經。紙縫裏，一點綠光在動。
 @emote shen !
 沈硯: 脈望…… #shock
+~ temp clues = 0
+{ seen_notes:
+    ~ clues += 1
+}
+{ clue_xian:
+    ~ clues += 1
+}
+{ heard_maiwang:
+    ~ clues += 1
+}
+{ clues < 2:
+    一條細細的小蟲，發著綠光。它為什麼在這裏，沈硯說不上來。
+    -> ending
+}
+~ saw_taught = true
+它停在一個「仙」字上。旁邊的字，它碰也不碰。
+沈硯: 不是它挑食。是有人只拿「仙」字給它喫。 #calm
+{ clues < 3 or not andreas_saw_light: -> ending }
+~ saw_margin = true
+它爬過的地方，頁邊多出一行小字。不是筆寫的，是光。
+沈硯: 這些字缺筆少畫，不是直行，是一排寫過去的，卻讀得出來。 #shock
+沈硯: 「我也在看」——是什麼人？ #shock
+-> ending
+= ending
 （試玩到此為止。鬥法、結案和後面的故事，留給正式劇本。）
 -> END
 = again
-那條小蟲縮回了紙縫裏，光一明一滅。
+{ saw_margin:
+    那一排小字還在頁邊，一明一滅。
+- else:
+    那條小蟲縮回了紙縫裏，綠光一明一滅。
+}
 -> END

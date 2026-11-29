@@ -228,16 +228,51 @@ const ROUTES: Record<string, { query: string; play: (p: Player) => Promise<void>
       await p.expect('chest before the debate', { found_maiwang: false });
       await p.walk(560, 452); await p.walk(760, 452).catch(() => undefined); // straight at Kuang
       await p.use('debate', 'ArrowRight', [1, 0, 0]);
-      await p.expect('debate', { debate_done: true, debate_score: 3, kuang_hint: true });
+      await p.expect('debate', { debate_done: true, debate_score: 3, debate_won: true, cat_off: true });
       await p.walk(560, 420); await p.walk(285, 333); await p.use('cat', 'ArrowRight');
       // The chest sits next to the door: pacing in front of it must not leave the room.
       await p.walk(150, 333); await p.walk(230, 333); await p.walk(150, 333);
       await p.useNothing('chest facing away', 'ArrowLeft');
       await p.expect('in front of the chest', {}, 'ming_scriptorium');
       await p.use('chest', 'ArrowRight');
-      await p.expect('end', { found_maiwang: true }, 'ming_scriptorium');
+      await p.expect('end', { found_maiwang: true, saw_taught: true, saw_margin: true }, 'ming_scriptorium');
       await p.shot('end');
       await p.leave('back-to-street', 'ArrowLeft', 'ming_canal_street');
+    },
+  },
+  // Losing the debate with two clues in hand: the cat stays put until the player fetches a strip of meat from the boat.
+  ming_lose: {
+    query: '?map=ming_scriptorium&set=seen_notes:true,clue_xian:true',
+    async play(p) {
+      await p.talk('scriptorium');
+      await p.walk(560, 452); await p.walk(760, 452).catch(() => undefined);
+      await p.use('debate', 'ArrowRight', [0, 1, 0]);
+      await p.expect('debate', { debate_done: true, debate_score: 0, debate_won: false, cat_off: false });
+      await p.walk(560, 420); await p.walk(165, 333); await p.use('chest-cat-stays', 'ArrowRight');
+      await p.expect('chest while the cat is on it', { found_maiwang: false });
+      await p.walk(285, 333); await p.use('cat-wants-meat', 'ArrowRight');
+      await p.expect('cat without the meat', { cat_off: false });
+      await p.walk(120, 333); await p.leave('street', 'ArrowLeft', 'ming_canal_street');
+      await p.walk(3900, 470); await p.walk(3800, 425); await p.walk(3560, 425); await p.walk(2930, 440);
+      await p.walk(2820, 396); await p.walk(2660, 368); await p.use('boat-meat', 'ArrowUp');
+      await p.expect('boat', { has_bait: true });
+      await p.walk(2820, 396); await p.walk(2930, 440); await p.walk(3560, 425); await p.walk(3800, 425); await p.walk(4100, 440);
+      await p.leave('scriptorium-again', 'ArrowUp', 'ming_scriptorium');
+      await p.walk(285, 333); await p.use('cat-takes-meat', 'ArrowRight');
+      await p.expect('cat with the meat', { cat_off: true });
+      await p.walk(165, 333); await p.use('chest', 'ArrowRight');
+      await p.expect('end', { found_maiwang: true, saw_taught: true, saw_margin: false }, 'ming_scriptorium');
+      await p.shot('end');
+    },
+  },
+  // The ending a player gets with no clues at all. Starts after a lost debate with the cat already lured off.
+  ming_bare: {
+    query: '?map=ming_scriptorium&set=debate_done:true,kuang_hint:true,has_bait:true,cat_off:true',
+    async play(p) {
+      await p.talk('scriptorium');
+      await p.walk(165, 333); await p.use('chest', 'ArrowRight');
+      await p.expect('end', { found_maiwang: true, saw_taught: false, saw_margin: false }, 'ming_scriptorium');
+      await p.shot('end');
     },
   },
 };
