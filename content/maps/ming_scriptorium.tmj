@@ -71,7 +71,7 @@
    "name": "walkable",
    "objects": [
     {
-     "id": 24,
+     "id": 34,
      "name": "w0",
      "x": 0,
      "y": 0,
@@ -95,7 +95,7 @@
      ]
     },
     {
-     "id": 25,
+     "id": 35,
      "name": "w1",
      "x": 0,
      "y": 0,
@@ -119,7 +119,7 @@
      ]
     },
     {
-     "id": 26,
+     "id": 36,
      "name": "w2",
      "x": 0,
      "y": 0,
@@ -149,7 +149,7 @@
    "name": "blocked",
    "objects": [
     {
-     "id": 27,
+     "id": 37,
      "name": "b0",
      "x": 0,
      "y": 0,
@@ -173,7 +173,7 @@
      ]
     },
     {
-     "id": 28,
+     "id": 38,
      "name": "b1",
      "x": 0,
      "y": 0,
@@ -203,42 +203,42 @@
    "name": "anchors",
    "objects": [
     {
-     "id": 29,
+     "id": 39,
      "name": "player_start",
      "x": 145,
      "y": 336,
      "point": true
     },
     {
-     "id": 30,
+     "id": 40,
      "name": "from_street",
      "x": 145,
      "y": 336,
      "point": true
     },
     {
-     "id": 31,
+     "id": 41,
      "name": "debate_spot",
      "x": 465,
      "y": 452,
      "point": true
     },
     {
-     "id": 32,
+     "id": 42,
      "name": "behind_chest",
      "x": 350,
      "y": 336,
      "point": true
     },
     {
-     "id": 33,
+     "id": 43,
      "name": "left_extreme",
      "x": 145,
      "y": 336,
      "point": true
     },
     {
-     "id": 34,
+     "id": 44,
      "name": "right_extreme",
      "x": 835,
      "y": 350,
@@ -308,6 +308,11 @@
        "name": "depth",
        "type": "string",
        "value": "467"
+      },
+      {
+       "name": "unless",
+       "type": "string",
+       "value": "cat_off"
       }
      ]
     }
@@ -339,6 +344,31 @@
     },
     {
      "id": 18,
+     "name": "ming_linu_floor",
+     "x": 350,
+     "y": 319,
+     "width": 70,
+     "height": 26,
+     "properties": [
+      {
+       "name": "knot",
+       "type": "string",
+       "value": "ming_linu"
+      },
+      {
+       "name": "face",
+       "type": "string",
+       "value": "right"
+      },
+      {
+       "name": "when",
+       "type": "string",
+       "value": "cat_off"
+      }
+     ]
+    },
+    {
+     "id": 19,
      "name": "ming_reading_table",
      "x": 430,
      "y": 333,
@@ -358,7 +388,7 @@
      ]
     },
     {
-     "id": 19,
+     "id": 20,
      "name": "ming_monk_left",
      "x": 225,
      "y": 286,
@@ -383,7 +413,7 @@
      ]
     },
     {
-     "id": 20,
+     "id": 21,
      "name": "ming_monk_right",
      "x": 720,
      "y": 286,
@@ -408,7 +438,7 @@
      ]
     },
     {
-     "id": 21,
+     "id": 22,
      "name": "ming_sutra_chest",
      "x": 145,
      "y": 319,
@@ -428,7 +458,7 @@
      ]
     },
     {
-     "id": 22,
+     "id": 23,
      "name": "ming_linu",
      "x": 255,
      "y": 319,
@@ -449,6 +479,11 @@
        "name": "actor",
        "type": "string",
        "value": "linu"
+      },
+      {
+       "name": "unless",
+       "type": "string",
+       "value": "cat_off"
       }
      ]
     }
@@ -459,7 +494,7 @@
    "name": "foreground",
    "objects": [
     {
-     "id": 35,
+     "id": 45,
      "name": "fg0",
      "x": 0,
      "y": 0,
@@ -506,7 +541,7 @@
      ]
     },
     {
-     "id": 36,
+     "id": 46,
      "name": "fg1",
      "x": 0,
      "y": 0,
@@ -621,6 +656,11 @@
        "name": "baseline",
        "type": "string",
        "value": "466"
+      },
+      {
+       "name": "unless",
+       "type": "string",
+       "value": "cat_off"
       }
      ]
     }
@@ -631,7 +671,7 @@
    "name": "ambient",
    "objects": [
     {
-     "id": 23,
+     "id": 24,
      "name": "motes",
      "x": 0,
      "y": 0,
@@ -642,6 +682,339 @@
        "name": "kind",
        "type": "string",
        "value": "motes"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "objectgroup",
+   "name": "props",
+   "objects": [
+    {
+     "id": 25,
+     "name": "floor_patch",
+     "x": 216,
+     "y": 300,
+     "width": 116,
+     "height": 34,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#fefde8"
+      },
+      {
+       "name": "depth",
+       "type": "string",
+       "value": "0"
+      },
+      {
+       "name": "when",
+       "type": "string",
+       "value": "cat_off"
+      }
+     ]
+    },
+    {
+     "id": 26,
+     "name": "lid_patch",
+     "x": 0,
+     "y": 0,
+     "polygon": [
+      {
+       "x": 186,
+       "y": 334
+      },
+      {
+       "x": 394,
+       "y": 334
+      },
+      {
+       "x": 352,
+       "y": 377
+      },
+      {
+       "x": 150,
+       "y": 377
+      }
+     ],
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#c9926d"
+      },
+      {
+       "name": "depth",
+       "type": "string",
+       "value": "469"
+      },
+      {
+       "name": "when",
+       "type": "string",
+       "value": "cat_off"
+      },
+      {
+       "name": "unless",
+       "type": "string",
+       "value": "found_maiwang"
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "name": "cat_floor",
+     "x": 420,
+     "y": 338,
+     "width": 44,
+     "height": 26,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#d98a3c"
+      },
+      {
+       "name": "depth",
+       "type": "string",
+       "value": "364"
+      },
+      {
+       "name": "when",
+       "type": "string",
+       "value": "cat_off"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "貓"
+      },
+      {
+       "name": "from",
+       "type": "string",
+       "value": "272,340"
+      }
+     ]
+    },
+    {
+     "id": 28,
+     "name": "lid_open",
+     "x": 186,
+     "y": 276,
+     "width": 208,
+     "height": 58,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#a8704f"
+      },
+      {
+       "name": "depth",
+       "type": "string",
+       "value": "469"
+      },
+      {
+       "name": "when",
+       "type": "string",
+       "value": "found_maiwang"
+      }
+     ]
+    },
+    {
+     "id": 29,
+     "name": "chest_inside",
+     "x": 0,
+     "y": 0,
+     "polygon": [
+      {
+       "x": 186,
+       "y": 334
+      },
+      {
+       "x": 394,
+       "y": 334
+      },
+      {
+       "x": 352,
+       "y": 377
+      },
+      {
+       "x": 150,
+       "y": 377
+      }
+     ],
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#3a2418"
+      },
+      {
+       "name": "depth",
+       "type": "string",
+       "value": "470"
+      },
+      {
+       "name": "when",
+       "type": "string",
+       "value": "found_maiwang"
+      }
+     ]
+    },
+    {
+     "id": 30,
+     "name": "scroll",
+     "x": 196,
+     "y": 296,
+     "width": 150,
+     "height": 70,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#f1e6c8"
+      },
+      {
+       "name": "depth",
+       "type": "string",
+       "value": "471"
+      },
+      {
+       "name": "when",
+       "type": "string",
+       "value": "found_maiwang"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "舊寫經"
+      },
+      {
+       "name": "textColor",
+       "type": "string",
+       "value": "#b8a98a"
+      },
+      {
+       "name": "textSize",
+       "type": "string",
+       "value": "14"
+      }
+     ]
+    },
+    {
+     "id": 31,
+     "name": "light",
+     "x": 258,
+     "y": 318,
+     "width": 30,
+     "height": 30,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#1fb84a"
+      },
+      {
+       "name": "depth",
+       "type": "string",
+       "value": "472"
+      },
+      {
+       "name": "when",
+       "type": "string",
+       "value": "found_maiwang"
+      },
+      {
+       "name": "glow",
+       "type": "string",
+       "value": "true"
+      },
+      {
+       "name": "pace",
+       "type": "string",
+       "value": "26"
+      }
+     ]
+    },
+    {
+     "id": 32,
+     "name": "eaten_word",
+     "x": 258,
+     "y": 318,
+     "width": 0,
+     "height": 0,
+     "properties": [
+      {
+       "name": "depth",
+       "type": "string",
+       "value": "473"
+      },
+      {
+       "name": "when",
+       "type": "string",
+       "value": "saw_taught"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "仙"
+      },
+      {
+       "name": "textColor",
+       "type": "string",
+       "value": "#1f7a3a"
+      },
+      {
+       "name": "textSize",
+       "type": "string",
+       "value": "20"
+      },
+      {
+       "name": "pace",
+       "type": "string",
+       "value": "26"
+      }
+     ]
+    },
+    {
+     "id": 33,
+     "name": "margin_note",
+     "x": 196,
+     "y": 348,
+     "width": 150,
+     "height": 16,
+     "properties": [
+      {
+       "name": "color",
+       "type": "string",
+       "value": "#f1e6c8"
+      },
+      {
+       "name": "depth",
+       "type": "string",
+       "value": "474"
+      },
+      {
+       "name": "when",
+       "type": "string",
+       "value": "saw_margin"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "这一页，我也在看。"
+      },
+      {
+       "name": "textColor",
+       "type": "string",
+       "value": "#1f9a48"
+      },
+      {
+       "name": "textSize",
+       "type": "string",
+       "value": "12"
       }
      ]
     }

@@ -22,7 +22,10 @@ def imagelayer(name, image, x=0, y=0, parallaxx=1.0, parallaxy=1.0, plane="back"
     return {"id": nid(), "type": "imagelayer", "name": name, "image": image, "offsetx": x, "offsety": y,
             "parallaxx": parallaxx, "parallaxy": parallaxy, "properties": props({"plane": plane})}
 SIDE = {"art": "ming", "view": "side", "script": "hant", "player": "shen", "dialogue": "bubble", "scaleFar": "0.38", "scaleNear": "0.42"}
-def tmj(w, h, title, bg, walk, blocked, anchors, actors, triggers, ambient=(), foreground=(), layers=(), **extra):
+def gprop(name, x, y, w, h, pts=None, **p):
+    o = poly(name, pts, {k: str(v) for k, v in p.items()}) if pts else rect(name, x, y, w, h, {k: str(v) for k, v in p.items()})
+    return o
+def tmj(w, h, title, bg, walk, blocked, anchors, actors, triggers, ambient=(), foreground=(), layers=(), gprops=(), **extra):
     layer = lambda n, objs: {"type": "objectgroup", "name": n, "objects": objs}
     tile = 4 if (w, h) == (4492, 540) else 10 if (w, h) == (1260, 510) else 12
     image_layers = list(layers)
@@ -36,8 +39,9 @@ def tmj(w, h, title, bg, walk, blocked, anchors, actors, triggers, ambient=(), f
                        layer("blocked", [poly(f"b{i}", p) for i, p in enumerate(blocked)]),
                        layer("anchors", [pt(n, x, y) for n, (x, y) in anchors.items()]),
                        layer("actors", actors), layer("triggers", triggers),
-                       layer("foreground", [poly(f"fg{i}", p, {"baseline": str(b)}) for i, (p, b) in enumerate(foreground)]),
-                       layer("ambient", list(ambient)), *front_layers]}
+                       layer("foreground", [poly(f"fg{i}", f[0], {"baseline": str(f[1]), **({"unless": f[2]} if len(f) > 2 else {})}) for i, f in enumerate(foreground)]),
+                       layer("ambient", list(ambient)),
+                       *([layer("props", list(gprops))] if gprops else []), *front_layers]}
 with open(ROOT / "assets/scenes/ming_scriptorium.art.json", encoding="utf-8") as f:
     scene = json.load(f)
 with open(ROOT / "assets/scenes/ming_scriptorium.yaml", encoding="utf-8") as f:
@@ -76,17 +80,30 @@ maps["ming_scriptorium"] = tmj(960, 540, "經藏院 · 寫經房", "bg_scriptori
         [pt("kuang", 696, 452, {"knot": "ming_kuang", "face": "left"}),
          pt("monk_left", *pose_actor["monk_left"], {"depth": str(scene["poses"]["monk_left"]["depth"])}),
          pt("monk_right", *pose_actor["monk_right"], {"depth": str(scene["poses"]["monk_right"]["depth"])}),
-         pt("linu", *pose_actor["linu"], {"depth": str(scene["poses"]["linu"]["depth"])})],
+         pt("linu", *pose_actor["linu"], {"depth": str(scene["poses"]["linu"]["depth"]), "unless": "cat_off"})],
         [rect("to_street", 0, 315, 95, 65, {"exit": "ming_canal_street:from_scriptorium", "face": "left"}),
+         rect("ming_linu_floor", 350, 319, 70, 26, {"knot": "ming_linu", "face": "right", "when": "cat_off"}),
          rect("ming_reading_table", 430, 333, 220, 38, {"knot": "ming_reading_table", "face": "up"}),
          rect("ming_monk_left", 225, 286, 40, 30, {"knot": "ming_monk_left", "face": "up", "actor": "monk_left"}),
          rect("ming_monk_right", 720, 286, 170, 30, {"knot": "ming_monk_right", "face": "up", "actor": "monk_right"}),
          rect("ming_sutra_chest", 145, 319, 95, 26, {"knot": "ming_sutra_chest", "face": "right"}),
-         rect("ming_linu", 255, 319, 80, 26, {"knot": "ming_linu", "face": "right", "actor": "linu"})],
+         rect("ming_linu", 255, 319, 80, 26, {"knot": "ming_linu", "face": "right", "actor": "linu", "unless": "cat_off"})],
         [amb("motes", 0, 0, 960, 380)],
+        # Greybox: flat patches over the painted cat and lid until the open chest and the worm are painted.
+        gprops=[
+            gprop("floor_patch", 216, 300, 116, 34, color="#fefde8", depth=0, when="cat_off"),
+            gprop("lid_patch", 0, 0, 0, 0, [(186, 334), (394, 334), (352, 377), (150, 377)], color="#c9926d", depth=469, when="cat_off", unless="found_maiwang"),
+            gprop("cat_floor", 420, 338, 44, 26, color="#d98a3c", depth=364, when="cat_off", text="貓", **{"from": "272,340"}),
+            gprop("lid_open", 186, 276, 208, 58, color="#a8704f", depth=469, when="found_maiwang"),
+            gprop("chest_inside", 0, 0, 0, 0, [(186, 334), (394, 334), (352, 377), (150, 377)], color="#3a2418", depth=470, when="found_maiwang"),
+            gprop("scroll", 196, 296, 150, 70, color="#f1e6c8", depth=471, when="found_maiwang", text="舊寫經", textColor="#b8a98a", textSize=14),
+            gprop("light", 258, 318, 30, 30, color="#1fb84a", depth=472, when="found_maiwang", glow="true", pace=26),
+            gprop("eaten_word", 258, 318, 0, 0, depth=473, when="saw_taught", text="仙", textColor="#1f7a3a", textSize=20, pace=26),
+            gprop("margin_note", 196, 348, 150, 16, color="#f1e6c8", depth=474, when="saw_margin", text="这一页，我也在看。", textColor="#1f9a48", textSize=12),
+        ],
         foreground=[
             ([(144, 348), (160, 330), (380, 330), (398, 348), (398, 456), (380, 466), (160, 466), (144, 452)], 466),
-            (linu_silhouette, 466),
+            (linu_silhouette, 466, "cat_off"),
         ],
         intro="ming_scriptorium_intro", scaleFar="1", scaleNear="1", frameInset="10")
 for mid, m in maps.items():

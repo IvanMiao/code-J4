@@ -70,6 +70,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
   private peelHoles: Phaser.GameObjects.Graphics[] = [];
   private peelFlaps = new Map<string, Phaser.GameObjects.Image>();
   private blocked: Vec[][] = [];
+  private props: { on: boolean; items: Phaser.GameObjects.GameObject[]; tweens: Phaser.Tweens.Tween[] }[] = [];
   private ambient?: Ambient;
   private areaLabel!: Phaser.GameObjects.Text;
   private controlsLine!: Phaser.GameObjects.Text;
@@ -152,6 +153,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
     const cat = nika?.sprite.visible ? nika.pos : undefined;
     this.ambient?.update(dt, { pos: playerPos, speed: playerSpeed, stillFor: this.stillFor }, cat);
     this.updateExitCue();
+    this.syncProps(true);
     if (this.busy) {
       this.currentSpeed = 0;
       if (!this.wasBusy) this.player.setMoving(false);
@@ -386,7 +388,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
           return { key: `actor:${a.id}`, actor: a, knot, at: { x: a.pos.x, y: a.pos.y - a.height - 4 }, icon: 'talk' };
         }
       }
-      for (const t of this.map.triggers) {
+      for (const t of this.liveTriggers()) {
         const faceOk = !t.face || t.face === 'up' || t.face === 'down' || t.face === this.player.face;
         if (faceOk && [p, above, probe].some((point) => inRect(point, t))) {
           return {
@@ -403,7 +405,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
       if (Math.hypot(probe.x - a.pos.x, probe.y - a.pos.y) < 50)
         return { key: `actor:${a.id}`, actor: a, knot, at: { x: a.pos.x, y: a.pos.y - a.height - 4 }, icon: 'talk' };
     }
-    for (const t of this.map.triggers) {
+    for (const t of this.liveTriggers()) {
       const hit = t.face ? t.face === this.player.face && inRect(probe, t) : inRect(probe, t) || inRect(p, t);
       if (hit) return {
         key: `trigger:${t.id}`, trigger: t, actor: t.actor ? this.actors.get(t.actor) : undefined, knot: t.knot,
@@ -675,6 +677,9 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
     for (const f of this.fg) f.destroy();
     this.fg = m.foreground.map((f, i) => this.cutout(`fg:${this.mapId}:${i}`, f.polygon, f.baseline));
     this.placePeels();
+    for (const p of this.props) this.clearProp(p);
+    this.props = this.map.props.map(() => ({ on: false, items: [], tweens: [] }));
+    this.syncProps(false);
     this.ambient?.destroy();
     this.ambient = new Ambient(this, `bg:${this.mapId}`, m.width, m.height, m.ambient, (v) => !!this.runner.variables()[v], (id, options) => this.sfx(id, options));
     for (const a of m.actors) {
@@ -753,6 +758,50 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
   }
 
   /** The player holds the interact key to fold a background patch away; letting go lets it fall back. */
+  private liveTriggers() {
+    const vars = this.runner.variables();
+    return this.map.triggers.filter((t) => (!t.when || !!vars[t.when]) && !(t.unless && !!vars[t.unless]));
+  }
+
+  private clearProp(p: { on: boolean; items: Phaser.GameObjects.GameObject[]; tweens: Phaser.Tweens.Tween[] }) {
+    for (const t of p.tweens) t.remove();
+    for (const o of p.items) o.destroy();
+    p.on = false; p.items = []; p.tweens = [];
+  }
+
+  /** Shows the map's greybox props whose ink conditions hold; `live` lets a new one jump in from its `from` point. */
+  private syncProps(live: boolean) {
+    const vars = this.runner.variables();
+    this.map.foreground.forEach((f, i) => this.fg[i]?.setVisible(!(f.unless && !!vars[f.unless])));
+    for (const a of this.map.actors) if (a.unless && vars[a.unless]) this.actors.get(a.id)?.sprite.setVisible(false);
+    this.map.props.forEach((def, i) => {
+      const slot = this.props[i];
+      const on = (!def.when || !!vars[def.when]) && !(def.unless && !!vars[def.unless]);
+      if (on === slot.on) return;
+      if (!on) return this.clearProp(slot);
+      slot.on = true;
+      const cx = def.x + def.width / 2, cy = def.y + def.height / 2;
+      const box = this.add.container(cx, cy).setDepth(def.depth);
+      slot.items.push(box);
+      if (def.polygon || def.width) {
+        const g = this.add.graphics().fillStyle(def.color, 1);
+        if (def.polygon) g.fillPoints(def.polygon.map((p) => new Phaser.Math.Vector2(p.x - cx, p.y - cy)), true);
+        else if (def.glow) g.fillEllipse(0, 0, def.width, def.height);
+        else g.fillRect(-def.width / 2, -def.height / 2, def.width, def.height);
+        box.add(g);
+      }
+      if (def.text) box.add(this.add.text(0, 0, def.text, { fontFamily: FONT, fontSize: `${def.textSize}px`, color: def.textColor }).setOrigin(0.5));
+      if (def.glow) slot.tweens.push(this.tweens.add({ targets: box, alpha: 0.35, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
+      if (def.pace) slot.tweens.push(this.tweens.add({ targets: box, x: cx + def.pace, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
+      if (live && def.from) {
+        box.setPosition(def.from.x, def.from.y);
+        slot.tweens.push(this.tweens.add({ targets: box, x: cx, duration: 420, ease: 'Linear' }));
+        slot.tweens.push(this.tweens.add({ targets: box, y: Math.min(def.from.y, cy) - 46, duration: 180, ease: 'Quad.easeOut',
+          onComplete: () => slot.tweens.push(this.tweens.add({ targets: box, y: cy, duration: 240, ease: 'Quad.easeIn' })) }));
+      }
+    });
+  }
+
   private async peel(id: string) {
     const flap = this.peelFlaps.get(id);
     if (!flap) return;

@@ -40,6 +40,27 @@ export const BEATS: Record<string, Beat[]> = {
     { id: 'end', map: room },
     { id: 'back-to-street', map: canal },
   ],
+  ming_lose: [
+    { id: 'scriptorium', map: room, knot: 'ming_scriptorium_intro' },
+    { id: 'debate', map: room, knot: 'ming_kuang' },
+    { id: 'debate-choice1', map: room, knot: 'ming_kuang' },
+    { id: 'debate-choice2', map: room, knot: 'ming_kuang' },
+    { id: 'debate-choice3', map: room, knot: 'ming_kuang' },
+    { id: 'chest-cat-stays', map: room, knot: 'ming_sutra_chest' },
+    { id: 'cat-wants-meat', map: room, knot: 'ming_linu' },
+    { id: 'street', map: canal },
+    { id: 'boat-meat', map: canal, knot: 'ming_bridge' },
+    { id: 'scriptorium-again', map: room },
+    { id: 'cat-takes-meat', map: room, knot: 'ming_linu' },
+    { id: 'cat-gone', map: room },
+    { id: 'chest', map: room, knot: 'ming_sutra_chest' },
+    { id: 'end', map: room },
+  ],
+  ming_bare: [
+    { id: 'scriptorium', map: room, knot: 'ming_scriptorium_intro' },
+    { id: 'chest', map: room, knot: 'ming_sutra_chest' },
+    { id: 'end', map: room },
+  ],
 };
 
 export const beatKey = (route: string, id: string) => `beat:${route}:${id}`;

@@ -12,18 +12,34 @@ interface TiledLayer {
 }
 interface TiledMap { width: number; height: number; tilewidth: number; tileheight: number; properties?: TiledProperty[]; layers: TiledLayer[] }
 
-export interface MapActor { id: string; x: number; y: number; knot: string | null; face: string; depth?: number }
+export interface MapActor { id: string; x: number; y: number; knot: string | null; face: string; depth?: number; /** Ink variable that hides it once true. */ unless?: string }
 /** `face`: the direction the player must face to use it (i.e. the side it is used from). */
-export interface MapTrigger { id: string; x: number; y: number; width: number; height: number; knot: string; auto: boolean; face: string | null; hidden: boolean; actor?: string; icon?: string; sfx?: string }
+export interface MapTrigger { id: string; x: number; y: number; width: number; height: number; knot: string; auto: boolean; face: string | null; hidden: boolean; actor?: string; icon?: string; sfx?: string; /** Ink variables that switch it on / off. */ when?: string; unless?: string }
 
 /** Decorative life (fountain spray, swaying grass, birds…) placed in a rect; `kind` picks the effect. */
 export interface MapAmbient { kind: string; x: number; y: number; width: number; height: number; props: Record<string, string> }
 
 /** A piece of the background redrawn above actors whose feet are above `baseline` (tree canopies, roofs). */
-export interface MapForeground { polygon: Polygon; baseline: number }
+export interface MapForeground { polygon: Polygon; baseline: number; /** Ink variable that removes it once true. */ unless?: string }
 
 /** A patch of the background the player can lift with `@peel`; it blocks walking until lifted. */
 export interface MapPeel { id: string; x: number; y: number; width: number; height: number }
+
+/**
+ * A greybox stand-in drawn over the painted art while ink variables say so: a flat rect or polygon,
+ * optionally with a word on it. Stands in for art that does not exist yet.
+ */
+export interface MapProp {
+  id: string; x: number; y: number; width: number; height: number; polygon: Polygon | null;
+  color: number; depth: number; when: string | null; unless: string | null;
+  text: string | null; textColor: string; textSize: number;
+  /** `x,y` the piece jumps in from when it appears during play. */
+  from: Vec | null;
+  /** Pulses like a light. */
+  glow: boolean;
+  /** Pixels it paces left and right. */
+  pace: number;
+}
 
 export interface MapImageLayer {
   id: string;
@@ -100,6 +116,7 @@ export interface FieldMap {
   ambient: MapAmbient[];
   layers: MapImageLayer[];
   peels: MapPeel[];
+  props: MapProp[];
 }
 
 const prop = (o: { properties?: TiledProperty[] }, name: string) => o.properties?.find((p) => p.name === name)?.value;
@@ -150,6 +167,7 @@ export function parseMap(raw: string | TiledMap): FieldMap {
       return {
         id: o.name, x: o.x, y: o.y, knot: (prop(o, 'knot') as string) ?? null, face: (prop(o, 'face') as string) ?? 'down',
         depth: depth == null ? undefined : Number(depth),
+        ...(prop(o, 'unless') ? { unless: String(prop(o, 'unless')) } : {}),
       };
     }),
     triggers: triggers.filter((o) => !prop(o, 'exit')).map((o) => ({
@@ -159,16 +177,29 @@ export function parseMap(raw: string | TiledMap): FieldMap {
       actor: (prop(o, 'actor') as string) ?? undefined,
       icon: (prop(o, 'icon') as string) ?? undefined,
       sfx: (prop(o, 'sfx') as string) ?? undefined,
+      ...(prop(o, 'when') ? { when: String(prop(o, 'when')) } : {}),
+      ...(prop(o, 'unless') ? { unless: String(prop(o, 'unless')) } : {}),
     })),
     foreground: layer('foreground').map((o) => {
       const polygon = poly(o);
-      return { polygon, baseline: Number(prop(o, 'baseline') ?? Math.max(...polygon.map((p) => p.y))) };
+      return { polygon, baseline: Number(prop(o, 'baseline') ?? Math.max(...polygon.map((p) => p.y))), ...(prop(o, 'unless') ? { unless: String(prop(o, 'unless')) } : {}) };
     }),
     ambient: layer('ambient').map((o) => ({
       ...rect(o), kind: String(prop(o, 'kind') ?? o.name),
       props: Object.fromEntries((o.properties ?? []).map((p) => [p.name, String(p.value)])),
     })),
     peels: layer('peels').map(rect),
+    props: layer('props').map((o) => {
+      const str = (name: string) => (prop(o, name) == null || prop(o, name) === '' ? null : String(prop(o, name)));
+      const from = str('from')?.split(',').map(Number);
+      return {
+        ...rect(o), polygon: o.polygon ? poly(o) : null,
+        color: parseInt((str('color') ?? '#888888').slice(1), 16), depth: Number(str('depth') ?? o.y),
+        when: str('when'), unless: str('unless'),
+        text: str('text'), textColor: str('textColor') ?? '#1a120a', textSize: Number(str('textSize') ?? 12),
+        from: from ? { x: from[0], y: from[1] } : null, glow: str('glow') === 'true', pace: Number(str('pace') ?? 0),
+      };
+    }),
     layers: map.layers.filter((l) => l.type === 'imagelayer').map((l) => ({
       id: String(l.id ?? l.name),
       image: String(l.image ?? ''),
