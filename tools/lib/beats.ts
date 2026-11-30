@@ -52,6 +52,7 @@ export const BEATS: Record<string, Beat[]> = {
     { id: 'boat-meat', map: canal, knot: 'ming_bridge' },
     { id: 'scriptorium-again', map: room },
     { id: 'cat-takes-meat', map: room, knot: 'ming_linu' },
+    { id: 'cat-gone', map: room },
     { id: 'chest', map: room, knot: 'ming_sutra_chest' },
     { id: 'end', map: room },
   ],

@@ -773,6 +773,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
   private syncProps(live: boolean) {
     const vars = this.runner.variables();
     this.map.foreground.forEach((f, i) => this.fg[i]?.setVisible(!(f.unless && !!vars[f.unless])));
+    for (const a of this.map.actors) if (a.unless && vars[a.unless]) this.actors.get(a.id)?.sprite.setVisible(false);
     this.map.props.forEach((def, i) => {
       const slot = this.props[i];
       const on = (!def.when || !!vars[def.when]) && !(def.unless && !!vars[def.unless]);
@@ -787,7 +788,6 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
         if (def.polygon) g.fillPoints(def.polygon.map((p) => new Phaser.Math.Vector2(p.x - cx, p.y - cy)), true);
         else if (def.glow) g.fillEllipse(0, 0, def.width, def.height);
         else g.fillRect(-def.width / 2, -def.height / 2, def.width, def.height);
-        if (def.glow) g.setBlendMode(Phaser.BlendModes.ADD);
         box.add(g);
       }
       if (def.text) box.add(this.add.text(0, 0, def.text, { fontFamily: FONT, fontSize: `${def.textSize}px`, color: def.textColor }).setOrigin(0.5));

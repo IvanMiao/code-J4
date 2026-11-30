@@ -221,7 +221,7 @@ const ROUTES: Record<string, { query: string; play: (p: Player) => Promise<void>
       await p.leave('scriptorium', 'ArrowUp', 'ming_scriptorium');
 
       // Its right end is a row behind Kuang: facing him from there must read the table, not start the debate.
-      await p.walk(640, 345); await p.use('reading-table', 'ArrowRight');
+      await p.walk(625, 345); await p.use('reading-table', 'ArrowRight');
       await p.expect('reading table', { seen_notes: true, debate_done: false });
       await p.walk(285, 333); await p.use('cat-before-debate', 'ArrowRight');
       await p.walk(165, 333); await p.use('chest-before-debate', 'ArrowRight');
@@ -261,6 +261,7 @@ const ROUTES: Record<string, { query: string; play: (p: Player) => Promise<void>
       await p.leave('scriptorium-again', 'ArrowUp', 'ming_scriptorium');
       await p.walk(285, 333); await p.use('cat-takes-meat', 'ArrowRight');
       await p.expect('cat with the meat', { cat_off: true });
+      await p.shot('cat-gone');
       await p.walk(165, 333); await p.use('chest', 'ArrowRight');
       await p.expect('end', { found_maiwang: true, saw_taught: true, saw_margin: false }, 'ming_scriptorium');
       await p.shot('end');

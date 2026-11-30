@@ -12,7 +12,7 @@ interface TiledLayer {
 }
 interface TiledMap { width: number; height: number; tilewidth: number; tileheight: number; properties?: TiledProperty[]; layers: TiledLayer[] }
 
-export interface MapActor { id: string; x: number; y: number; knot: string | null; face: string; depth?: number }
+export interface MapActor { id: string; x: number; y: number; knot: string | null; face: string; depth?: number; /** Ink variable that hides it once true. */ unless?: string }
 /** `face`: the direction the player must face to use it (i.e. the side it is used from). */
 export interface MapTrigger { id: string; x: number; y: number; width: number; height: number; knot: string; auto: boolean; face: string | null; hidden: boolean; actor?: string; icon?: string; sfx?: string; /** Ink variables that switch it on / off. */ when?: string; unless?: string }
 
@@ -167,6 +167,7 @@ export function parseMap(raw: string | TiledMap): FieldMap {
       return {
         id: o.name, x: o.x, y: o.y, knot: (prop(o, 'knot') as string) ?? null, face: (prop(o, 'face') as string) ?? 'down',
         depth: depth == null ? undefined : Number(depth),
+        ...(prop(o, 'unless') ? { unless: String(prop(o, 'unless')) } : {}),
       };
     }),
     triggers: triggers.filter((o) => !prop(o, 'exit')).map((o) => ({
