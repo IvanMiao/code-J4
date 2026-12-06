@@ -12,6 +12,7 @@ VAR debate_done = false
 VAR debate_score = 0
 VAR kuang_hint = false
 VAR found_maiwang = false
+VAR linu_paw_mark = false
 
 === ming_intro ===
 @fade out time=0
@@ -59,16 +60,18 @@ VAR found_maiwang = false
 ~ met_andreas = true
 安德肋: 先生，您是官府的人？昨夜，我在〔書們｜書架〕上，看見一點光。 #calm
 沈硯: 光？在哪裏？ #calm
-安德肋: 經藏院。我在那裏學〔刻字｜刻版〕。那光很小，綠色，像一個字在走路。 #calm
+安德肋: 經藏院。我在那裏學〔刻字｜刻版〕。那光很小，像畫工研開的石綠，又像一個字在走路。 #calm
 ~ andreas_saw_light = true
 * [問他從哪裏來]
     安德肋: 很遠，比天竺還遠。我們那裏用鉛鑄的字印書，一個一個排起來。 #calm
     沈硯: 那你們的字，也會被蟲喫麼？ #calm
     安德肋: 會被火喫。也會被人喫。 #calm
+* {seen_proof_green} [問他那點石綠是不是「把東西抹空」的顏色]
+    安德肋: 先生也見過？我們銅版蝕刻時，酸液咬穿處便露出這般冷冷的銅綠。字與畫還沒落上去之前，底子原來就是空的。 #calm
 * [不必多問]
 - -> END
 = again
-安德肋: 綠色的光。我畫下來了，可是畫得不好。 #calm
+安德肋: 冷冷的石綠微光。我畫下來了，可是調不出那個顏色。 #calm
 -> END
 
 === ming_monk_left ===
@@ -125,6 +128,7 @@ VAR found_maiwang = false
 - else:
     禿翁: 你沒說服我，我也沒說服你。辯難本來就不分輸贏。 #amused
 }
+禿翁: 世人嫌字太重，恨不得把活生生的人也印成紙片。如今蟲把假字啃出個洞，你們倒急著把洞補上？ #amused
 禿翁: 問問那隻貓。它一直趴在經箱上，比我們都先到。 #calm
 ~ kuang_hint = true
 -> END
@@ -148,12 +152,14 @@ VAR found_maiwang = false
 }
 { found_maiwang: -> again }
 @sfx page_turn
-箱子裏是一卷敦煌來的舊寫經。紙縫裏，一條細細的銀色小蟲在發光。
+箱子裏是一卷敦煌來的舊寫經。紙縫裏，一條細細的石綠色小蟲在發光。
+箱蓋內側還沾著一枚淺淺的銀灰貓爪印，像是那隻狸奴特意按上去認路的。
 ~ found_maiwang = true
+~ linu_paw_mark = true
 @emote shen !
 沈硯: 脈望…… #shock
-（試玩到此為止。鬥法、結案和後面的故事，留給正式劇本。）
+（試玩到此為止。合上書頁可隨時重返現代線，看看四百年後的印痕。）
 -> END
 = again
-那條小蟲縮回了紙縫裏，光一明一滅。
+那條石綠小蟲縮回了紙縫裏，微光一明一滅。
 -> END

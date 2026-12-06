@@ -3,11 +3,11 @@ import storyJson from '../../../content/story/main.ink';
 import { ANCIENT_START, cast, encounters, FONT, HANDS, HEIGHT, items, maps, params, START, style, WIDTH, type AudioIndex } from '../config.ts';
 import { Actor } from '../Actor.ts';
 import { Ambient } from '../Ambient.ts';
-import { DialogueBox } from '../ui/DialogueBox.ts';
-import { ChoiceMenu } from '../ui/ChoiceMenu.ts';
-import { SpeechBubble } from '../ui/SpeechBubble.ts';
+import { NarrativeOverlay } from '../ui/NarrativeOverlay.ts';
+import type { ScreenRect } from '../ui/bubble-layout.ts';
 import type { BattleData } from './Battle.ts';
 import { speakerResolver } from '../../engine/content.ts';
+import { eraThemeFor, type EraTheme } from '../../engine/era.ts';
 import { armExits, exitEdge, inRect, pickExit, type MapExit, type MapTrigger } from '../../engine/map.ts';
 import { addItem, readSave, writeSave, type ActorState } from '../../engine/save.ts';
 import { DIRS, type Dir } from '../../story/commands.ts';
@@ -28,10 +28,8 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
   introDone = false;
   private actors = new Map<string, Actor>();
   private player!: Actor;
-  private dialogue!: DialogueBox | SpeechBubble;
-  private dialogueBox!: DialogueBox;
-  private speechBubble!: SpeechBubble;
-  private choices!: ChoiceMenu;
+  private overlay!: NarrativeOverlay;
+  private eraTheme!: EraTheme;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private hintRoot!: Phaser.GameObjects.Container;
   private hintBob!: Phaser.GameObjects.Container;
@@ -46,7 +44,6 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
   private exitCueText!: Phaser.GameObjects.Text;
   private exitCueKey = '';
   private exitCueTransition = 0;
-  private toastText!: Phaser.GameObjects.Text;
   private loops: Partial<Record<'bgm' | 'ambience', Phaser.Sound.BaseSound>> = {};
   private voice?: Phaser.Sound.BaseSound;
   private loopIds: Partial<Record<'bgm' | 'ambience', string>> = {};
@@ -61,8 +58,6 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
   private frameOverlay!: Phaser.GameObjects.Graphics;
   private fg: Phaser.GameObjects.Image[] = [];
   private ambient?: Ambient;
-  private areaLabel!: Phaser.GameObjects.Text;
-  private controlsLine!: Phaser.GameObjects.Text;
   private currentSpeed = 0;
   private wasBusy = false;
   private lastAmbientPos: Vec | null = null;
@@ -74,7 +69,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
   }
 
   get busy() {
-    return this.runner.running || this.choices.open || this.inBattle || this.changing;
+    return this.runner.running || this.overlay?.choicesOpen || this.inBattle || this.changing;
   }
 
   get map() {
@@ -87,10 +82,12 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
     this.player = this.spawn(this.map.player, { x: 0, y: 0 });
     this.bindPlayerFootsteps(this.player);
 
-    this.dialogueBox = new DialogueBox(this);
-    this.speechBubble = new SpeechBubble(this, (id) => this.actors.get(id));
-    this.dialogue = this.dialogueBox;
-    this.choices = new ChoiceMenu(this);
+    const mount = document.getElementById('game')?.parentElement ?? document.body;
+    this.overlay = new NarrativeOverlay(mount, { onEraSwitch: () => void this.systemMenu() });
+    this.overlay.attachCanvas(this.game.canvas);
+    this.events.once('shutdown', () => this.overlay.destroy());
+    this.events.once('destroy', () => this.overlay.destroy());
+
     this.hintRoot = this.add.container(0, 0).setDepth(9_000).setAlpha(0).setVisible(false);
     this.hintBob = this.add.container(0, 0);
     this.hintBubble = this.add.image(-31, 0, 'hint:look').setOrigin(0.5, 1);
@@ -108,22 +105,16 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
       fontFamily: FONT, fontSize: '12px', color: '#f4ead2', stroke: '#1a120a', strokeThickness: 3,
     }).setOrigin(0, 0.5);
     this.exitCue.add([this.exitCueGraphics, this.exitCueText]);
-    this.toastText = this.add.text(480, 24, '', { fontFamily: FONT, fontSize: '24px', color: '#ffe7a3', backgroundColor: '#131b2fe6', padding: { x: 14, y: 8 } })
-      .setOrigin(0.5, 0).setDepth(10_200).setAlpha(0).setScrollFactor(0);
-    this.controlsLine = this.add.text(10, 520, UI_STRINGS[this.map.script].controls, { fontFamily: FONT, fontSize: '12px', color: '#ffffffcc', backgroundColor: '#00000066', padding: { x: 4, y: 2 } })
-      .setDepth(9_500).setScrollFactor(0);
-    this.areaLabel = this.add.text(950, 10, '', { fontFamily: FONT, fontSize: '12px', color: '#ffffffcc', backgroundColor: '#00000066', padding: { x: 4, y: 2 } })
-      .setOrigin(1, 0).setDepth(9_500).setScrollFactor(0);
     this.cameras.main.startFollow(this.player.sprite, true, 0.15, 0.15);
     this.placeMap(params.get('map') ?? START.map, START.anchor);
 
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT') as Record<string, Phaser.Input.Keyboard.Key>;
     for (const k of ['SPACE', 'ENTER', 'Z']) kb.on(`keydown-${k}`, () => this.confirm());
-    kb.on('keydown-UP', () => this.choices.move(-1));
-    kb.on('keydown-DOWN', () => this.choices.move(1));
+    kb.on('keydown-UP', () => this.overlay.moveChoice(-1));
+    kb.on('keydown-DOWN', () => this.overlay.moveChoice(1));
     kb.on('keydown-ESC', () => this.systemMenu());
-    this.input.on('pointerdown', () => this.dialogue.open && !this.choices.open && this.dialogue.confirm());
+    this.input.on('pointerdown', () => this.overlay.dialogueOpen && !this.overlay.choicesOpen && this.overlay.confirmDialogue());
 
     import.meta.hot?.accept('../../../content/story/main.ink', (mod) => mod && this.reloadStory(mod.default));
     (window as any).__field = this;
@@ -200,13 +191,16 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
     } else if (member?.meows) {
       this.sfx(member.meows[e.emotion ?? member.default] ?? Object.values(member.meows)[0]);
     }
-    this.speechBubble.setFocusActor(this.poseFocusId);
-    await this.dialogue.show(e);
+    const anchorActor = this.actors.get(e.speaker ?? this.poseFocusId ?? '');
+    await this.overlay.showLine(e, {
+      actorBounds: this.actorScreenBounds(anchorActor),
+      focusActorId: this.poseFocusId,
+    });
     if (speakerActor?.id !== this.poseFocusId) speakerActor?.setPoseEngaged(false);
   }
 
   async choose(options: string[]) {
-    return this.choices.show(options);
+    return this.overlay.showChoices(options);
   }
 
   async command(c: CommandEvent): Promise<string | void> {
@@ -230,7 +224,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
         this.cameras.main.shake(num(c.options.time, 0.3) * 1000, num(c.options.strength, 0.01));
         return this.delay(num(c.options.time, 0.3) * 1000);
       case 'walk': {
-        this.dialogue.hide();
+        this.overlay.hideDialogue();
         const to = this.map.anchors[c.options.to];
         if (to) await this.actor(a0).walkTo(to, num(c.options.speed, 120));
         return;
@@ -291,17 +285,16 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
     try {
       await this.runner.play(knot, this);
     } finally {
-      this.dialogue.hide();
+      this.overlay.hideDialogue();
       const focus = this.poseFocusId;
       this.poseFocusId = null;
       if (focus) this.actors.get(focus)?.setPoseEngaged(false);
-      this.speechBubble.setFocusActor(null);
     }
   }
 
   private confirm() {
-    if (this.choices.open) return this.choices.confirm();
-    if (this.dialogue.open) return this.dialogue.confirm();
+    if (this.overlay.choicesOpen) return this.overlay.confirmChoice();
+    if (this.overlay.dialogueOpen) return this.overlay.confirmDialogue();
     if (this.busy) return;
     const t = this.target();
     if (!t) return;
@@ -531,15 +524,15 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
   private async systemMenu() {
     if (this.busy) return;
     const text = UI_STRINGS[this.map.script];
-    const travelLabel = this.map.art === 'ming' ? text.toCampus : text.toMing;
-    const pick = await this.choices.show([text.save, text.load, travelLabel, text.back], { x: 360, y: 150, title: text.menu });
+    const travelLabel = this.eraTheme.id === 'ming' ? text.toCampus : text.toMing;
+    const pick = await this.overlay.showChoices([text.save, text.load, travelLabel, text.back], { x: 350, y: 150, title: text.menu });
     if (pick === 0) {
       this.saveGame(1);
       this.toast(UI_STRINGS[this.map.script].saved);
     } else if (pick === 1) {
       this.toast(this.loadGame(1) ? UI_STRINGS[this.map.script].loaded : UI_STRINGS[this.map.script].noSave);
     } else if (pick === 2) {
-      if (this.map.art === 'ming') {
+      if (this.eraTheme.id === 'ming') {
         await this.travel(START.map, START.anchor);
       } else {
         await this.travel(ANCIENT_START.map, ANCIENT_START.anchor);
@@ -641,7 +634,8 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
     const top = ys.length ? Math.min(...ys) : 0;
     const bottom = ys.length ? Math.max(...ys) : m.height;
     for (const actor of this.actors.values()) actor.setDepthMap(m.view === 'side', top, bottom, m.scaleFar, m.scaleNear);
-    const framed = m.art === 'ming' && m.view === 'side';
+    this.eraTheme = eraThemeFor(m);
+    const framed = this.eraTheme.framedStage;
     this.frameOverlay.clear().setVisible(framed);
     if (framed) {
       this.frameOverlay.fillStyle(0xefe3c4, 1)
@@ -654,42 +648,25 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
     }
     const art = m.art ?? style;
     this.game.canvas.style.imageRendering = art === 'retro' ? 'pixelated' : 'auto';
-    this.dialogue = m.dialogue === 'bubble' ? this.speechBubble : this.dialogueBox;
-    this.choices.setTheme(m.dialogue === 'bubble' ? 'paper' : 'pixel');
-    this.setPaperTheme(m.dialogue === 'bubble');
     this.exitCueText.setStyle(framed
       ? { fontFamily: HANDS.song.family, fontSize: '15px', color: '#22170d', stroke: '#efe3c4', strokeThickness: 0 }
       : { fontFamily: FONT, fontSize: '12px', color: '#f4ead2', stroke: '#1a120a', strokeThickness: 3 });
-    this.speechBubble.setDepth(framed ? 9_700 : 10_000);
-    this.controlsLine.setDepth(framed ? 9_900 : 9_500);
-    this.areaLabel.setDepth(framed ? 9_900 : 9_500);
-    if (framed) {
-      this.controlsLine.setPosition(12, HEIGHT - 24);
-      this.areaLabel.setPosition(WIDTH - 12, 0);
-    } else {
-      this.controlsLine.setPosition(10, HEIGHT - 20);
-      this.areaLabel.setPosition(WIDTH - 10, 10);
-    }
+    this.overlay.setTheme(this.eraTheme, m.title, UI_STRINGS[this.map.script].controls, m.paintedTitle);
     this.updateHint(null);
     if (m.bgm) this.loop('bgm', m.bgm, 1.5);
     if (m.ambience) this.loop('ambience', m.ambience, 1.5);
-    this.areaLabel.setText(m.title);
-    this.areaLabel.setVisible(!m.paintedTitle);
   }
 
-  private setPaperTheme(paper: boolean) {
-    const text = UI_STRINGS[this.map.script];
-    this.controlsLine.setText(text.controls);
-    const uiFont = paper ? HANDS.song.family : FONT;
-    this.toastText.setStyle(paper
-      ? { fontFamily: uiFont, fontSize: '22px', color: '#22170d', backgroundColor: '#efe3c4f2' }
-      : { fontFamily: FONT, fontSize: '24px', color: '#ffe7a3', backgroundColor: '#131b2fe6' });
-    this.areaLabel.setStyle(paper
-      ? { fontFamily: uiFont, fontSize: '18px', color: '#22170d', backgroundColor: '#efe3c4' }
-      : { fontFamily: FONT, fontSize: '12px', color: '#ffffffcc', backgroundColor: '#00000066' });
-    this.controlsLine.setStyle(paper
-      ? { fontFamily: uiFont, fontSize: '15px', color: '#22170d', backgroundColor: '#efe3c4dd' }
-      : { fontFamily: FONT, fontSize: '12px', color: '#ffffffcc', backgroundColor: '#00000066' });
+  private actorScreenBounds(actor: Actor | undefined): ScreenRect | null {
+    if (!actor?.sprite.visible) return null;
+    const camera = this.cameras.main;
+    const wb = actor.sprite.getBounds();
+    return {
+      left: (wb.left - camera.scrollX) * camera.zoom + camera.x,
+      right: (wb.right - camera.scrollX) * camera.zoom + camera.x,
+      top: (wb.top - camera.scrollY) * camera.zoom + camera.y,
+      bottom: (wb.bottom - camera.scrollY) * camera.zoom + camera.y,
+    };
   }
 
   saveGame(slot: number) {
@@ -781,15 +758,13 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
   }
 
   private toast(msg: string) {
-    this.toastText.setText(msg).setAlpha(1);
-    this.tweens.killTweensOf(this.toastText);
-    this.tweens.add({ targets: this.toastText, alpha: 0, delay: 1400, duration: 400 });
+    this.overlay.showToast(msg);
   }
 
   private battle(id: string): Promise<string> {
     const encounter = encounters[id];
     if (!encounter) return Promise.resolve('win');
-    this.dialogue.hide();
+    this.overlay.hideDialogue();
     this.inBattle = true;
     return new Promise((resolve) => {
       const data: BattleData = {

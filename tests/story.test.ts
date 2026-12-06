@@ -101,4 +101,24 @@ describe('story', () => {
     expect(checkExits(content).filter((error) => error.includes('is inside exit'))).toEqual([]);
     expect(content.maps.avenue.anchors.kiosk_front).toEqual({ x: 1570, y: 470 });
   });
+
+  it('links modern and Ming timelines through shared Ink variables and the library leaf portal', async () => {
+    const modernIntro = await playPath(build.json, content, 'intro', null, []);
+    expect(modernIntro.transcript.join('\n')).toContain('小陆');
+
+    const mingProof = await playPath(build.json, content, 'ming_sutra_chest', null, []);
+    expect(mingProof.transcript.join('\n')).not.toContain('脈望');
+
+    const debate = await playPath(build.json, content, 'ming_kuang', null, [0, 0, 0]);
+    const chest = await playPath(build.json, content, 'ming_sutra_chest', debate.endState, []);
+    expect(chest.transcript.join('\n')).toContain('石綠色小蟲');
+    expect(chest.transcript.join('\n')).toContain('銀灰貓爪印');
+
+    const newsstand = await playPath(build.json, content, 'newsstand_stall', chest.endState, []);
+    expect(newsstand.transcript.join('\n')).toContain('列仙传');
+
+    const andreas = await playPath(build.json, content, 'ming_andreas', null, [1]);
+    const chroma = await playPath(build.json, content, 'chroma_edge', andreas.endState, []);
+    expect(chroma.transcript.join('\n')).toContain('石绿校样底色');
+  });
 });
