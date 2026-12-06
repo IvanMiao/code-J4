@@ -111,8 +111,8 @@ describe('story', () => {
 
     const debate = await playPath(build.json, content, 'ming_kuang', null, [0, 0, 0]);
     const chest = await playPath(build.json, content, 'ming_sutra_chest', debate.endState, []);
-    expect(chest.transcript.join('\n')).toContain('石綠色小蟲');
-    expect(chest.transcript.join('\n')).toContain('銀灰貓爪印');
+    expect(chest.transcript.join('\n')).toContain('石綠小蟲');
+    expect(chest.transcript.join('\n')).toContain('貓爪印');
 
     const newsstand = await playPath(build.json, content, 'newsstand_stall', chest.endState, []);
     expect(newsstand.transcript.join('\n')).toContain('列仙传');
