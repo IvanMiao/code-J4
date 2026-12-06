@@ -153,7 +153,7 @@ VAR linu_paw_mark = false
 { found_maiwang: -> again }
 @sfx page_turn
 箱裏是一卷敦煌舊寫經。紙縫間，一條石綠小蟲微明微滅。
-箱蓋內側按著一枚淺灰貓爪印。
+箱蓋內側按著一枚貓爪印。
 ~ found_maiwang = true
 ~ linu_paw_mark = true
 @emote shen !
