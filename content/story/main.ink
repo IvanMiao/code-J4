@@ -1,9 +1,10 @@
-// Placeholder demo story for the campus map. Replace freely.
+// Campus demo line drafted for owner review; other regions are still placeholders.
 // 林夏: 台词 #emotion #vo #line:id     — dialogue (speaker from cast.yaml)
 // @command args key=value             — staging / mechanics, awaited by the game
 // Cats only ever meow out loud; the text box shows what they mean.
 
 INCLUDE ming.ink
+INCLUDE greybox.ink
 
 VAR met_nika = false
 VAR read_notice = false
@@ -17,126 +18,160 @@ VAR paw_stickers = 0
 VAR paw_gate = false
 VAR paw_avenue = false
 VAR paw_library = false
+VAR nika_quest = false
 VAR nika_paw_told = false
 VAR found_ming_leaf = false
 VAR seen_proof_green = false
+VAR archive_peeled = false
+VAR demo_done = false
+
+// ---------- 试玩线：校门 → 梧桐苑 → 图书馆 → 校史馆 ----------
+// 找人委托 → 猫开口 → 收回三颗“图钉” → 掀开校史馆的门 → 夹层 → 线稿区。
+// 【测绘】【辨色】【算账】是林夏脑内的职业习惯，写成不带说话人的旁白行。
 
 === intro ===
 @fade out time=0
 @bgm campus_afternoon fade=2
 @ambience campus_day
 @fade in time=1.2
-林夏: 江城大学……总算到了。 #calm #vo #line:intro_1
-林夏: 小陆失联三天，最后刷卡在梧桐苑附近。〔尾款五百，｜〕先去宿舍楼看看。 #calm #line:intro_2
+林夏: 江城大学。上一次来，还是交毕业图纸。 #calm #line:intro_1
+委托单上一共三行字。陆平，男，大四，三天没回宿舍。
+委托人是他姐姐，电话里只说了一句——“他不是会乱跑的人。”
+【算账】定金三百，找到人再结七百。七百够交半个月房租。
+林夏: 先问门卫，再去梧桐苑的宿舍。 #calm #line:intro_2
 -> END
 
 === gate_sign ===
-校门上的“江城大学”四个金字，被太阳晒得发烫。 #line:gate_sign_1
+校门上“江城大学”四个金字，被太阳晒得发烫。
+【测绘】字是正的，字的影子也是正的。太阳明明在西边。
 -> END
 
 === guard_booth ===
-门卫室的窗户半开着，收音机在放评书。 #line:guard_1
+门卫室的窗户半开着，收音机在放评书。
 { guard_asked: -> radio }
 ~ guard_asked = true
-窗户里飘出一句话——“找小陆？前天见他抱旧册子去了图书馆。对了，看见只银花白爪的猫没？凶得很。” #line:guard_2
-林夏: 没……没有。〔其实没留意。｜〕 #calm #line:guard_3
+林夏: 师傅，打听个人。陆平，大四的。 #calm #line:guard_booth_1
+窗户里的人没抬头，把登记簿转了个方向，推到窗台上。
+“陆平”这个名字，三天前进校一次。出校那一栏是空的。
+窗户里飘出一句话——“人没出过这道门。别的我不知道。你去问那只猫，银的，白爪子，这会儿在图书馆喷泉边上晒太阳。”
+林夏: 问……猫？ #shock #line:guard_booth_2
+“它在这学校待得比我久。”
 -> END
 = radio
-评书刚好说到“且听下回分解”。 #line:guard_4
+评书刚好说到“且听下回分解”。
+登记簿还摊在窗台上。陆平，进一次，出零次。
 -> END
 
 === dorm_door ===
-{ met_nika: -> after_cat }
-宿舍楼门禁亮着红灯。门上贴着纸条：“宿管外出，十五分钟后回。” #line:dorm_1
-林夏: 进不去。先去公告栏和图书馆转转。 #calm #line:dorm_2
--> END
-= after_cat
-林夏: 宿管还没回……猫说的“翻书”，跟小陆的旧册子有关？ #calm #line:dorm_3
+宿舍楼门禁亮着红灯。门上用透明胶贴着一张便条。
+“陆平的东西我没动。他课表最后一格写的不是课，是‘校史馆’三个字。——室友”
+【测绘】校史馆在图书馆东边，隔一个院子。
 -> END
 
 === notice_board ===
 @sfx page_turn
-公告栏上贴满了社团招新。角落里有一张手写的寻猫启事。 #line:notice_1
-“寻猫——尼卡，美国短毛，银虎斑加白，四只白爪子。脾气大，会自己开门。见到请勿投喂。——图书馆 老周” #line:notice_2
+公告栏上贴满了社团招新。角落里并排贴着两张启事。
+“寻猫——尼卡，美国短毛，银虎斑加白，四只白爪子。脾气大，会自己开门。见到请勿投喂。——门卫室 老周”
+“寻人——陆平，男，大四。”底下是一张黑白复印的照片。
+【辨色】不是复印得淡。是照片里的人自己淡了。他衣服的灰和身后那堵墙的灰，只差一个色号。
 ~ read_notice = true
-林夏: 会自己开门的猫？ #shock #line:notice_3
+林夏: 一张找猫，一张找人。找猫的那张贴得高一点。 #calm #line:notice_board_1
 -> END
 
 === kiosk ===
 { has_snack: -> sleepy }
-收银台旁边摆着一排小鱼干，五块钱一包。 #line:kiosk_1
+看店的姑娘趴在收银台上，胸牌上写着“小姜”。旁边摆着一排小鱼干，五块钱一包。
 * [买一包]
     ~ has_snack = true
     @give fish_snack
-    林夏: ……也不知道为什么，就是想买。 #smile #line:kiosk_2
+    小姜没抬头，一只手从胳膊底下伸出来，把找零推过柜台。
+    林夏: 记在委托开销里。 #smile #line:kiosk_1
 * [算了]
-    林夏: 我又不养猫。 #calm #line:kiosk_3
+    林夏: 五块钱也是钱。 #calm #line:kiosk_2
 - -> END
 = sleepy
-店员趴在收银台上打瞌睡。 #line:kiosk_4
+小姜还趴着。收银台上压着一张小票，最后一笔是三天前——红烧牛肉面，一桶。
 -> END
 
 === nika_talk ===
 { met_nika: -> again }
 @emote nika ?
-尼卡: 喵。 #calm #line:nika_1
+尼卡: 喵。 #calm #line:nika_talk_1
 { read_notice:
-    林夏: 白爪子……你就是寻猫启事上的尼卡？ #shock #line:nika_2
+    林夏: 银虎斑，白爪子。你就是启事上那位尼卡。 #calm #line:nika_talk_2
 - else:
-    林夏: 〔好胖的猫。｜〕这猫伙食不错。 #smile #line:nika_3
+    林夏: 〔好胖的猫。｜〕这猫伙食不错。 #smile #line:nika_talk_3
 }
-尼卡: 喵——呜。 #annoyed #line:nika_4
-* [蹲下来，伸出手]
+尼卡: 喵——呜。 #annoyed #line:nika_talk_4
+-> offer
+= offer
++ [蹲下来，伸出手]
     ~ nika_trust += 1
-    尼卡: 喵。 #calm #line:nika_5
-* {has_snack} [拿出小鱼干]
+    尼卡: 喵。 #calm #line:nika_talk_5
++ {has_snack} [拿出小鱼干]
     ~ nika_trust += 2
     @take fish_snack
     @emote nika ♥
-    尼卡: 喵！ #smug #line:nika_6
-* [还是别惹它了]
-    尼卡: …… #annoyed #line:nika_7
+    尼卡: 喵！ #smug #line:nika_talk_6
++ [还是别惹它了]
+    尼卡: …… #annoyed #line:nika_talk_7
 - ~ met_nika = true
 { nika_trust >= 1: -> speaks }
 -> END
 = speaks
 @face nika linxia
-尼卡: 你看起来，不像会给我惹麻烦的人。 #smug #line:nika_8
+尼卡: 行。你不像会给我惹麻烦的人。 #smug #line:nika_talk_8
 @emote linxia !
-林夏: ……？！ #shock #line:nika_9
-尼卡: 图书馆今天不开门。里面有东西在翻书。 #calm #line:nika_10
-尼卡: 喵。 #calm #line:nika_11
+林夏: ……？！ #shock #line:nika_talk_9
+尼卡: 图书馆今天不开门。里面有东西在翻书。 #calm #line:nika_talk_10
+尼卡: 你找的那个人不在里面。他现在比书页还薄，早从缝里滑到东边去了。 #calm #line:nika_talk_11
+尼卡: 想跟过去，先帮我把三颗图钉收回来。银灰色，猫爪形。 #smug #line:nika_talk_12
+尼卡: 校门口那棵树的背面一颗，超市的墙角一颗，这边花坛沿上一颗。我的爪子抠不动背胶。 #annoyed #line:nika_talk_13
+~ nika_quest = true
+尼卡: 喵。 #calm #line:nika_talk_14
 @walk nika to=lib_steps
 @face nika down
 林夏: 刚才……是猫在说话吗？ #shock #vo #line:nika_12
 -> END
 = again
-{ paw_stickers >= 3 && nika_trust >= 1 && not nika_paw_told: -> paw_secret }
-尼卡: 喵。 #smug #line:nika_13
+{ nika_trust < 1: -> retry }
+{ not nika_quest: -> speaks }
+{ paw_stickers >= 3 && not nika_paw_told: -> paw_secret }
+{ nika_paw_told:
+    尼卡: 校史馆。门的右下角。 #calm #line:nika_talk_15
+    -> END
+}
+尼卡: 还差 {3 - paw_stickers} 颗。树背面，超市墙角，花坛沿。 #smug #line:nika_talk_16
 -> END
+= retry
+尼卡: …… #annoyed #line:nika_talk_17
+-> offer
 = paw_secret
 ~ nika_paw_told = true
 @emote nika ?
-尼卡: 喵？ #calm #line:nika_paw_1
-尼卡: ……那些贴纸是我贴的。认路用的。 #smug #line:nika_paw_2
-尼卡: 别告诉门卫老周。 #annoyed #line:nika_paw_3
+尼卡: 三颗都在你手上了。 #calm #line:nika_talk_18
+尼卡: 那不是贴纸，是图钉。这所学校是一张画，哪里翘起来，我就钉哪里。 #smug #line:nika_talk_19
 { linu_paw_mark:
     林夏: 贴纸背面的纹路，跟经箱盖上的一模一样。你到底多大？ #shock #line:nika_paw_6
     尼卡: 没礼貌。猫只认路，不算岁数。 #annoyed #line:nika_paw_7
-- else:
-    林夏: 猫……会用贴纸？ #shock #line:nika_paw_4
 }
-@give fish_snack
-尼卡: 喵。 #smug #line:nika_paw_5
+林夏: 那我刚才是……把钉子起了。 #shock #line:nika_talk_20
+尼卡: 对。所以这张画现在是松的，该掀的地方掀得动了。 #smug #line:nika_talk_21
+尼卡: 校史馆的门，右下角还有一颗。按住，别松手。一松手它就弹回去。 #calm #line:nika_talk_22
+【算账】委托单上没写要掀开一所大学。尾款还是七百。
+尼卡: 喵。 #calm #line:nika_talk_23
+@walk nika to=from_archive speed=280
+@hide nika
 -> END
 
 === library_door ===
-玻璃门上贴着告示——“内部整理，暂停开放。” #line:lib_1
+玻璃门上贴着告示——“内部整理，暂停开放。”
 { met_nika && nika_trust >= 1: -> hint }
 -> END
 = hint
-门缝里，好像有一页纸自己翻了过去。 #line:lib_2
+门缝里，有一页纸自己翻了过去。
 @sfx page_turn
+【测绘】门缝两毫米。人过不去，纸过得去。
 @emote linxia …
 { not found_ming_leaf:
     ~ found_ming_leaf = true
@@ -174,11 +209,12 @@ VAR seen_proof_green = false
 ~ paw_gate = true
 ~ paw_stickers += 1
 @sfx blip
-树干背面贴着一张小小的银灰色猫爪贴纸。 #line:paw_g1
+树干背面贴着一张小小的银灰色猫爪贴纸。林夏把它揭了下来。
+树干的影子跟着晃了一下，又停住了。
 @give paw_sticker
 -> paw_count
 = seen
-树干上的猫爪贴纸被晒得有点褪色。 #line:paw_g2
+树干背面留着一个猫爪形的浅印，比周围的树皮新。
 -> END
 
 === avenue_kiosk_paw ===
@@ -186,11 +222,12 @@ VAR seen_proof_green = false
 ~ paw_avenue = true
 ~ paw_stickers += 1
 @sfx blip
-超市侧墙的墙角，贴着一张银灰色的猫爪贴纸。 #line:paw_a1
+超市侧墙的墙角，贴着一张银灰色的猫爪贴纸。林夏把它揭了下来。
+整面墙发出很轻的一声，像纸张松开。
 @give paw_sticker
 -> paw_count
 = seen
-墙角的猫爪贴纸还在。 #line:paw_a2
+墙角留着一个猫爪形的浅印。墙好像比刚才往外鼓了一点。
 -> END
 
 === library_planter_paw ===
@@ -198,20 +235,29 @@ VAR seen_proof_green = false
 ~ paw_library = true
 ~ paw_stickers += 1
 @sfx blip
-花坛边沿的瓷砖上，印着一张银灰色的猫爪贴纸。 #line:paw_l1
+花坛边沿的瓷砖上，贴着一张银灰色的猫爪贴纸。林夏把它揭了下来。
+花坛的边沿翘起了指甲盖大的一个角。林夏按了按，按不回去。
 @give paw_sticker
 -> paw_count
 = seen
-花坛边的猫爪贴纸被浇花的水打湿了一角。 #line:paw_l2
+花坛边沿那个翘起来的角还翘着。
 -> END
 
 === paw_count ===
 { paw_stickers >= 3: -> all }
-林夏: 猫爪贴纸……这已经是第 {paw_stickers} 张了。 #calm #line:paw_n
+{ nika_quest:
+    林夏: 第 {paw_stickers} 颗。还差 {3 - paw_stickers} 颗。 #calm #line:paw_count_1
+- else:
+    林夏: 猫爪贴纸……第 {paw_stickers} 张了。不知道是谁贴的。 #calm #line:paw_count_2
+}
 -> END
 = all
-林夏: 三张了。爪印的方向，好像都指着图书馆。 #shock #line:paw_all
 @emote linxia !
+{ nika_quest:
+    林夏: 三颗齐了。回图书馆找那只猫。 #calm #line:paw_count_3
+- else:
+    林夏: 三张了。爪印的朝向，都指着图书馆。 #shock #line:paw_count_4
+}
 -> END
 
 === bike_bell ===
@@ -228,9 +274,9 @@ VAR seen_proof_green = false
 -> END
 
 === avenue_bench ===
-林夏在长椅上坐了一会儿，梧桐叶的影子在地上晃来晃去。 #line:bench_1
-@wait 1
-林夏: 好，继续走吧。 #smile #line:bench_2
+长椅的木条上有一块颜色浅一些的地方。肩那么宽，从靠背到坐板，是个人形。
+【辨色】不是晒的。有人在这儿一动不动坐了很久，久到椅子把他的颜色记住了。
+林夏: ……先不坐了。 #calm #line:avenue_bench_1
 -> END
 
 === fountain ===
@@ -260,12 +306,46 @@ VAR seen_proof_green = false
 -> END
 
 === archive_door ===
-校史馆的双开木门紧闭着，门缝里透出一股旧报纸和樟脑丸的味道。 #line:arch_door_1
-{ met_nika:
-    林夏: 尼卡说失联的小陆喜欢钻进旧书页夹缝里，八成就在这栋楼里。 #calm #line:arch_door_2
-- else:
-    林夏: 门锁着，得找这片院子的管理员问问。 #calm #line:arch_door_3
+{ archive_peeled: -> open }
+校史馆的双开木门关着，门缝里透出一股旧报纸和樟脑丸的味道。
+门框右下角贴着一张银灰色的猫爪贴纸。第四张。
+{ not nika_paw_told:
+    林夏抠了抠贴纸的边。粘得很牢，整扇门纹丝不动。
+    -> END
 }
+【测绘】门和墙之间有一条线，比墨线还细。那不是门缝，是这一块画面的边。
++ [按住贴纸，把门这一块掀开]
+    @peel archive_door
+    // Keep a text line after the assignment so ink sets it only once the peel has finished.
+    ~ archive_peeled = true
+    门那一块画面卷到了一边。后面没有走廊，没有展柜，是一张打了格子的白纸。
++ [先不动]
+- -> END
+= open
+门那一块画面卷在一边，像一张没贴牢的海报。
+-> END
+
+=== archive_nika ===
+尼卡: 来了。 #calm #line:archive_nika_1
+林夏: 这后面……什么都没有。 #shock #line:archive_nika_2
+尼卡: 有格子。画这所学校的人先打了格子，后来才上的颜色。 #smug #line:archive_nika_3
+【测绘】格距均匀，横平竖直。比我交过的任何一张图都干净。
+地上有一道很浅的拖痕，从门口一直划到白纸的尽头。宽度刚好是一个人的侧面。
+林夏: 陆平是侧着身子从这儿过去的。 #calm #line:archive_nika_4
+尼卡: 嫌立着累的人都走这条路。夹层不分远近，没画完的地方全是通的。 #calm #line:archive_nika_5
+尼卡: 我不过去。那边没有地板，只有线。 #annoyed #line:archive_nika_6
++ [顺着拖痕走过去]
+    -> beyond
++ [再看看这边]
+    -> END
+= beyond
+@goto suburb_wireframe villa_front
+左半边是红砖房，右半边只剩发光的白线。草是画好的，房子没有。
+【测绘】这里不在学校的任何一张图上。从校史馆的门到这里，一步都没有走。
+林夏: 定金三百，不包括这个。 #calm #line:archive_nika_7
+林夏: ……尾款得重新谈。 #smile #line:archive_nika_8
+~ demo_done = true
+—— 试玩版到此为止。陆平还在更远的地方。 ——
 -> END
 
 === stone_stela ===

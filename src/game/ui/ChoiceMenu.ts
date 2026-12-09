@@ -10,6 +10,7 @@ export class ChoiceMenu {
   private markers: Phaser.GameObjects.Text[] = [];
   private resolve?: (i: number) => void;
   private theme: 'pixel' | 'paper' = 'pixel';
+  private box?: { x: number; y: number; width: number; height: number };
 
   constructor(private scene: Phaser.Scene) {}
 
@@ -21,13 +22,27 @@ export class ChoiceMenu {
     this.theme = theme;
   }
 
+  /** Screen size of the box `show` would draw. */
+  measure(options: string[], title?: string) {
+    const size = this.theme === 'paper' ? 22 : 24;
+    return {
+      width: Math.min(920, Math.max(240, ...options.map((o) => o.length * size + 80))),
+      height: options.length * 40 + 32 + (title ? 36 : 0),
+    };
+  }
+
+  /** Screen rectangle of the open box. */
+  get bounds() {
+    return this.box;
+  }
+
   show(options: string[], opts: { x?: number; y?: number; title?: string } = {}): Promise<number> {
     this.close();
     const size = this.theme === 'paper' ? 22 : 24;
-    const width = Math.min(920, Math.max(240, ...options.map((o) => o.length * size + 80)));
     const rowH = 40;
-    const h = options.length * rowH + 32 + (opts.title ? 36 : 0);
+    const { width, height: h } = this.measure(options, opts.title);
     const x = opts.x ?? 940 - width, y = opts.y ?? 380 - h;
+    this.box = { x, y, width, height: h };
     let g: Phaser.GameObjects.Graphics;
     if (this.theme === 'paper') {
       g = this.scene.add.graphics();

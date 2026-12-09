@@ -16,8 +16,11 @@ describe('asset approval inputs', () => {
     expect(assets.every((asset) => /^[a-f0-9]{16}$/.test(asset.hash))).toBe(true);
   });
 
+  // Stands in for "matches origin/main" so the tests do not depend on what main currently holds.
+  const notMing = (path: string) => !/ming|shen/.test(path);
+
   it('seeds assets as legacy only when their files match origin/main', () => {
-    const seed = seedApprovals();
+    const seed = seedApprovals('.', {}, notMing);
     expect(seed['bg:ming_canal_street']).toMatchObject({ status: 'pending', legacy: false });
     expect(seed['sprite:shen']).toMatchObject({ status: 'pending', legacy: false });
     expect(seed['sprite:linxia']).toMatchObject({ status: 'approved', legacy: true, note: 'in main before the review flow' });
@@ -28,10 +31,11 @@ describe('asset approval inputs', () => {
     const existing = loadApprovals();
     const decision = {
       ...existing['bg:ming_canal_street'],
+      legacy: false,
       status: 'rejected' as const,
       note: 'owner review',
     };
-    const seed = seedApprovals('.', { ...existing, 'bg:ming_canal_street': decision });
+    const seed = seedApprovals('.', { ...existing, 'bg:ming_canal_street': decision }, notMing);
     expect(seed['bg:ming_canal_street']).toEqual(decision);
   });
 
@@ -80,6 +84,22 @@ describe('asset approval inputs', () => {
       writeFileSync(join(root, 'public/art/ming/shen_sprite.png'), 'sprite');
 
       expect(requiredAssets(root).map((asset) => asset.key)).toContain('bg:ming_canal_street');
+
+      const beat = () => requiredAssets(root).find((asset) => asset.key === 'beat:ming:bookshop')?.hash;
+      const ink = (line: string) => {
+        mkdirSync(join(root, 'content/story'), { recursive: true });
+        writeFileSync(join(root, 'content/story/ming.ink'), `=== ming_bookshop ===\n${line}\n-> END\n=== ming_teahouse ===\ntea\n-> END\n`);
+      };
+      ink('one');
+      const first = beat();
+      expect(first).toBeTruthy();
+      ink('two');
+      const reworded = beat();
+      expect(reworded).not.toBe(first);
+      writeFileSync(join(root, 'content/story/ming.ink'), `=== ming_bookshop ===\ntwo\n-> END\n=== ming_teahouse ===\ncoffee\n-> END\n`);
+      expect(beat()).toBe(reworded);
+      writeFileSync(join(root, 'public/art/ming/shen_sprite.png'), 'redrawn');
+      expect(beat()).not.toBe(reworded);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

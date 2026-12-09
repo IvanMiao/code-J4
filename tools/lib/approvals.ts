@@ -5,6 +5,7 @@ import { join, relative, resolve } from 'node:path';
 import { parse, stringify } from 'yaml';
 import type { CastMember } from '../../src/engine/content.ts';
 import { parseMap, type FieldMap } from '../../src/engine/map.ts';
+import { BEATS, beatKey, beatShot } from './beats.ts';
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
 
@@ -19,7 +20,7 @@ export interface Decision {
 
 export interface RequiredAsset {
   key: string;
-  kind: 'bg' | 'layer' | 'sprite' | 'pose' | 'hand';
+  kind: 'bg' | 'layer' | 'sprite' | 'pose' | 'hand' | 'beat';
   hash: string;
   path: string;
   data: Record<string, unknown>;
@@ -176,7 +177,42 @@ export function requiredAssets(root = '.'): RequiredAsset[] {
       data: { handId: id, fontUrl: `/${relative(root, path).replaceAll('\\', '/')}` },
     });
   }
+  const hashOf = new Map(assets.map((asset) => [asset.key, asset.hash]));
+  for (const [route, beats] of Object.entries(BEATS)) {
+    for (const beat of beats) {
+      const map = maps[beat.map];
+      if (!map) continue;
+      const deps = [
+        `bg:${beat.map}`,
+        ...map.layers.map((layer) => `layer:${beat.map}:${layer.id}`),
+        ...[...new Set([map.player, ...map.actors.map((actor) => actor.id)])].map((id) => `${cast[id]?.sheet === 'pose' ? 'pose' : 'sprite'}:${id}`),
+        ...(map.dialogue === 'bubble' ? [...hashOf.keys()].filter((key) => key.startsWith('hand:')) : []),
+      ].filter((key) => hashOf.has(key)).sort();
+      const text = beat.knot ? knotSource(root, beat.knot) : '';
+      assets.push({
+        key: beatKey(route, beat.id),
+        kind: 'beat',
+        hash: sha256(Buffer.from(JSON.stringify({ deps: deps.map((key) => [key, hashOf.get(key)]), knot: beat.knot ?? null, text }))),
+        path: beatShot(route, beat.id),
+        data: { route, beat, deps },
+      });
+    }
+  }
   return assets.sort((a, b) => a.key.localeCompare(b.key));
+}
+
+/** The ink source of a knot, from its header to the next knot. */
+export function knotSource(root: string, knot: string): string {
+  const dir = join(root, 'content/story');
+  if (!existsSync(dir)) return '';
+  for (const file of readDir(dir).filter((name) => name.endsWith('.ink')).sort()) {
+    const lines = readFileSync(join(dir, file), 'utf8').split('\n');
+    const start = lines.findIndex((line) => new RegExp(`^===\\s*${knot}\\s*(===)?\\s*$`).test(line));
+    if (start < 0) continue;
+    const end = lines.findIndex((line, i) => i > start && /^===/.test(line));
+    return lines.slice(start, end < 0 ? undefined : end).join('\n').trim();
+  }
+  return '';
 }
 
 export function reviewAssets(root = '.'): ReviewAsset[] {
@@ -200,11 +236,15 @@ export function isLegacyAsset(root: string, path: string): boolean {
   }
 }
 
-export function seedApprovals(root = '.', existing = loadApprovals(root)): Record<string, Decision> {
+export function seedApprovals(
+  root = '.',
+  existing = loadApprovals(root),
+  isLegacy: (path: string) => boolean = (path) => isLegacyAsset(root, path),
+): Record<string, Decision> {
   const decisions: Record<string, Decision> = { ...existing };
   for (const asset of requiredAssets(root)) {
     const previous = existing[asset.key];
-    const legacy = isLegacyAsset(root, asset.path);
+    const legacy = isLegacy(asset.path);
     if (!legacy && previous && !previous.legacy) continue;
     decisions[asset.key] = {
       status: legacy ? 'approved' : 'pending',

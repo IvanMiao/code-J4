@@ -2,18 +2,20 @@ import { artUrl, cast, glossary, HANDS, HEIGHT, WIDTH } from '../config.ts';
 import type { EraTheme } from '../../engine/era.ts';
 import { tokenizeDialogue, type GlossaryEntry } from '../../engine/glossary.ts';
 import type { LineEvent } from '../../story/parse.ts';
-import { computeBubblePlacement, type ScreenRect } from './bubble-layout.ts';
+import { computeBubblePlacement, pickChoiceSpot, type BoxRect, type ScreenRect } from './bubble-layout.ts';
 import './narrative-overlay.css';
 
 export interface DialogueAnchorContext {
   actorBounds: ScreenRect | null;
   focusActorId: string | null;
+  avoidRects?: BoxRect[];
 }
 
 export interface ChoiceMenuOptions {
   x?: number;
   y?: number;
   title?: string;
+  avoidRects?: BoxRect[];
 }
 
 interface GlyphStep {
@@ -53,6 +55,7 @@ export class NarrativeOverlay {
   private timer: number | null = null;
   private dialogueResolve: (() => void) | null = null;
 
+  private choicePanelEl: HTMLDivElement | null = null;
   private choiceButtons: HTMLButtonElement[] = [];
   private choiceIndex = 0;
   private choiceResolve: ((index: number) => void) | null = null;
@@ -153,8 +156,20 @@ export class NarrativeOverlay {
     return this.bubbleEl !== null;
   }
 
+  get isTyping(): boolean {
+    return this.typing;
+  }
+
   get choicesOpen(): boolean {
     return this.choiceResolve !== null;
+  }
+
+  get bubbleBounds(): BoxRect | undefined {
+    return this.logicalRect(this.bubbleEl);
+  }
+
+  get choiceBounds(): BoxRect | undefined {
+    return this.logicalRect(this.choicePanelEl);
   }
 
   showToast(message: string) {
@@ -275,6 +290,7 @@ export class NarrativeOverlay {
       actorOffsetX: member?.bubbleOffsetX ?? 0,
       hasSpeakerTab: Boolean(member),
       tailSize: hasActor ? 14 : 0,
+      avoidRects: context.avoidRects,
     });
 
     bubble.style.left = `${(placement.x / WIDTH) * 100}%`;
@@ -373,15 +389,28 @@ export class NarrativeOverlay {
       return btn;
     });
 
+    this.choicePanelEl = panel;
     if (opts.x !== undefined && opts.y !== undefined) {
       panel.style.left = `${(opts.x / WIDTH) * 100}%`;
       panel.style.top = `${(opts.y / HEIGHT) * 100}%`;
+      this.choiceLayer.appendChild(panel);
+    } else if (opts.avoidRects?.length) {
+      panel.style.visibility = 'hidden';
+      this.choiceLayer.appendChild(panel);
+      const scale = this.stageScale();
+      const width = Math.max(120, panel.offsetWidth / scale);
+      const height = Math.max(44, panel.offsetHeight / scale);
+      const avoid = [...opts.avoidRects, ...(this.bubbleBounds ? [this.bubbleBounds] : [])];
+      const spot = pickChoiceSpot(width, height, WIDTH, HEIGHT, avoid);
+      panel.style.left = `${(spot.x / WIDTH) * 100}%`;
+      panel.style.top = `${(spot.y / HEIGHT) * 100}%`;
+      panel.style.visibility = 'visible';
     } else {
       panel.style.right = '22px';
       panel.style.bottom = '52px';
+      this.choiceLayer.appendChild(panel);
     }
 
-    this.choiceLayer.appendChild(panel);
     this.selectChoice(0);
 
     return new Promise((resolve) => {
@@ -490,8 +519,23 @@ export class NarrativeOverlay {
 
   private closeChoices() {
     this.choiceLayer.innerHTML = '';
+    this.choicePanelEl = null;
     this.choiceButtons = [];
     this.choiceIndex = 0;
+  }
+
+  private logicalRect(el: HTMLElement | null): BoxRect | undefined {
+    if (!el) return undefined;
+    const rootRect = this.root.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    const scale = this.stageScale();
+    if (!rect.width || !rect.height) return undefined;
+    return {
+      x: (rect.left - rootRect.left) / scale,
+      y: (rect.top - rootRect.top) / scale,
+      width: rect.width / scale,
+      height: rect.height / scale,
+    };
   }
 
   private finishTyping() {

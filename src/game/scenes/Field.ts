@@ -8,18 +8,24 @@ import type { ScreenRect } from '../ui/bubble-layout.ts';
 import type { BattleData } from './Battle.ts';
 import { speakerResolver } from '../../engine/content.ts';
 import { eraThemeFor, type EraTheme } from '../../engine/era.ts';
-import { armExits, exitEdge, inRect, pickExit, type MapExit, type MapTrigger } from '../../engine/map.ts';
+import { armExits, exitEdge, inRect, pickExit, type MapExit, type MapPeel, type MapTrigger } from '../../engine/map.ts';
 import { addItem, readSave, writeSave, type ActorState } from '../../engine/save.ts';
 import { DIRS, type Dir } from '../../story/commands.ts';
 import type { CommandEvent, LineEvent } from '../../story/parse.ts';
 import { StoryRunner, type StoryHost } from '../../story/runner.ts';
-import { facingOf, facingVec, sideFacing, step, type Vec, REACH } from '../../engine/walk.ts';
+import { facingOf, facingVec, sideFacing, step, walkableFoot, type Vec, REACH } from '../../engine/walk.ts';
 import { UI_STRINGS } from '../ui/strings.ts';
 
 const WALK_SPEED = 250;
 const RUN_SPEED = 420;
 const ACCELERATION = 2400;
 const speakerOf = speakerResolver(cast);
+
+const PEEL_MS = 900;
+const peelPolygon = (p: MapPeel): Vec[] => [
+  { x: p.x, y: p.y }, { x: p.x + p.width, y: p.y }, { x: p.x + p.width, y: p.y + p.height }, { x: p.x, y: p.y + p.height },
+];
+const shade = (v: number): [number, number, number] => [Math.round(255 * v), Math.round(255 * v), Math.round(255 * v)];
 
 type Target = { key: string; actor?: Actor; trigger?: MapTrigger; knot: string; at: Vec; icon: string };
 export class FieldScene extends Phaser.Scene implements StoryHost {
@@ -57,6 +63,10 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
   private paperGrain?: Phaser.GameObjects.TileSprite;
   private frameOverlay!: Phaser.GameObjects.Graphics;
   private fg: Phaser.GameObjects.Image[] = [];
+  private peeled = new Set<string>();
+  private peelHoles: Phaser.GameObjects.Graphics[] = [];
+  private peelFlaps = new Map<string, Phaser.GameObjects.Image>();
+  private blocked: Vec[][] = [];
   private ambient?: Ambient;
   private currentSpeed = 0;
   private wasBusy = false;
@@ -87,7 +97,6 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
     this.overlay.attachCanvas(this.game.canvas);
     this.events.once('shutdown', () => this.overlay.destroy());
     this.events.once('destroy', () => this.overlay.destroy());
-
     this.hintRoot = this.add.container(0, 0).setDepth(9_000).setAlpha(0).setVisible(false);
     this.hintBob = this.add.container(0, 0);
     this.hintBubble = this.add.image(-31, 0, 'hint:look').setOrigin(0.5, 1);
@@ -109,7 +118,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
     this.placeMap(params.get('map') ?? START.map, START.anchor);
 
     const kb = this.input.keyboard!;
-    this.keys = kb.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT') as Record<string, Phaser.Input.Keyboard.Key>;
+    this.keys = kb.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT,SPACE,ENTER,Z') as Record<string, Phaser.Input.Keyboard.Key>;
     for (const k of ['SPACE', 'ENTER', 'Z']) kb.on(`keydown-${k}`, () => this.confirm());
     kb.on('keydown-UP', () => this.overlay.moveChoice(-1));
     kb.on('keydown-DOWN', () => this.overlay.moveChoice(1));
@@ -152,7 +161,11 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
       const len = Math.hypot(dx, dy), d = (this.currentSpeed * dt) / 1000;
       this.player.face = this.map.view === 'side' ? sideFacing(dx, this.player.face) : facingOf(dx, dy, this.player.face);
       const climb = this.map.view === 'side' ? 1.2 : 0;
-      this.player.setPos(step(this.player.pos, { x: (dx / len) * d, y: (dy / len) * d }, this.map.walkable, this.map.blocked, undefined, climb));
+      const delta = { x: (dx / len) * d, y: (dy / len) * d }, people = this.actorBlocks();
+      let next = step(this.player.pos, delta, this.map.walkable, this.blocked, undefined, climb);
+      // Slopes may nudge the player up or down; people may not, or holding a direction slips past them.
+      if (people.length && !walkableFoot(next, this.map.walkable, people)) next = step(this.player.pos, delta, this.map.walkable, [...this.blocked, ...people]);
+      this.player.setPos(next);
       this.player.setMoving(true, this.currentSpeed / 190);
       this.armedExits = armExits(this.map.exits, this.player.pos, this.armedExits);
       const exitFacing = this.map.view === 'side' ? facingOf(dx, dy, this.player.face) : this.player.face;
@@ -166,6 +179,25 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
       this.player.setMoving(false);
     }
     this.updateHint(this.target());
+  }
+
+  /** Half the gap kept between the player and a standing character; sheets are about half empty margin. */
+  private standoff(a: Actor) {
+    return (a.sprite.displayWidth + this.player.sprite.displayWidth) * 0.25;
+  }
+
+  /** Side-view maps: standing characters the player can talk to block the ground they stand on. */
+  private actorBlocks(): Vec[][] {
+    if (this.map.view !== 'side') return [];
+    const p = this.player.pos, blocks: Vec[][] = [];
+    for (const a of this.actors.values()) {
+      if (a === this.player || a.isPose || !a.sprite.visible || !this.map.actors.find((m) => m.id === a.id)?.knot) continue;
+      const w = this.standoff(a), h = 14;
+      // An actor that walked onto the player must not trap them.
+      if (Math.abs(p.x - a.pos.x) < w && Math.abs(p.y - a.pos.y) < h) continue;
+      blocks.push([{ x: a.pos.x - w, y: a.pos.y - h }, { x: a.pos.x + w, y: a.pos.y - h }, { x: a.pos.x + w, y: a.pos.y + h }, { x: a.pos.x - w, y: a.pos.y + h }]);
+    }
+    return blocks;
   }
 
   private bindPlayerFootsteps(actor: Actor) {
@@ -192,15 +224,27 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
       this.sfx(member.meows[e.emotion ?? member.default] ?? Object.values(member.meows)[0]);
     }
     const anchorActor = this.actors.get(e.speaker ?? this.poseFocusId ?? '');
+    const avoidRects = [...this.actors.values()]
+      .filter((a) => a.sprite.visible && !a.isPose)
+      .map((a) => this.headRect(a));
     await this.overlay.showLine(e, {
       actorBounds: this.actorScreenBounds(anchorActor),
       focusActorId: this.poseFocusId,
+      avoidRects,
     });
     if (speakerActor?.id !== this.poseFocusId) speakerActor?.setPoseEngaged(false);
   }
 
   async choose(options: string[]) {
-    return this.overlay.showChoices(options);
+    if (this.map.dialogue !== 'bubble') return this.overlay.showChoices(options);
+    const near = [...this.actors.values()].filter((a) => a.sprite.visible && Math.abs(a.pos.x - this.player.pos.x) < 220);
+    return this.overlay.showChoices(options, { avoidRects: near.map((a) => this.headRect(a)) });
+  }
+
+  /** Screen rectangle of an actor's head and shoulders. */
+  private headRect(a: Actor) {
+    const b = a.sprite.getBounds(), cam = this.cameras.main;
+    return { x: (b.x - cam.scrollX) * cam.zoom + cam.x, y: (b.y - cam.scrollY) * cam.zoom + cam.y, width: b.width * cam.zoom, height: b.height * cam.zoom * 0.4 };
   }
 
   async command(c: CommandEvent): Promise<string | void> {
@@ -254,6 +298,8 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
         this.toast(`${n > 0 ? UI_STRINGS[this.map.script].gained : UI_STRINGS[this.map.script].lost}　${items[a0]?.name ?? a0}${Math.abs(n) > 1 ? ` ×${Math.abs(n)}` : ''}`);
         return;
       }
+      case 'peel':
+        return this.peel(a0);
       case 'battle':
         return this.battle(a0);
       case 'goto':
@@ -320,7 +366,9 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
       for (const a of this.actors.values()) {
         const knot = this.map.actors.find((m) => m.id === a.id)?.knot;
         if (a === this.player || !knot || !a.sprite.visible) continue;
-        if (Math.hypot(probe.x - a.pos.x, probe.y - a.pos.y) < 60) {
+        // Wide sprites keep the player further away than 60px, but only on their own row.
+        const sameRow = Math.abs(p.y - a.pos.y) < 20 && Math.abs(probe.x - a.pos.x) < this.standoff(a) + 20;
+        if (sameRow || Math.hypot(probe.x - a.pos.x, probe.y - a.pos.y) < 60) {
           return { key: `actor:${a.id}`, actor: a, knot, at: { x: a.pos.x, y: a.pos.y - a.height - 4 }, icon: 'talk' };
         }
       }
@@ -612,6 +660,7 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
       : undefined;
     for (const f of this.fg) f.destroy();
     this.fg = m.foreground.map((f, i) => this.cutout(`fg:${this.mapId}:${i}`, f.polygon, f.baseline));
+    this.placePeels();
     this.ambient?.destroy();
     this.ambient = new Ambient(this, `bg:${this.mapId}`, m.width, m.height, m.ambient, (v) => !!this.runner.variables()[v], (id, options) => this.sfx(id, options));
     for (const a of m.actors) {
@@ -669,16 +718,64 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
     };
   }
 
+  private placePeels() {
+    for (const o of [...this.peelHoles, ...this.peelFlaps.values()]) o.destroy();
+    this.peelFlaps.clear();
+    this.peelHoles = this.map.peels.map((p) => {
+      // Greybox look for the layer underneath: blank paper with a construction grid.
+      const g = this.add.graphics().setDepth(-0.5);
+      g.fillStyle(0xf2efe6).fillRect(p.x, p.y, p.width, p.height).lineStyle(1, 0x7fa3c7, 0.6);
+      for (let x = p.x; x <= p.x + p.width; x += 40) g.lineBetween(x, p.y, x, p.y + p.height);
+      for (let y = p.y; y <= p.y + p.height; y += 40) g.lineBetween(p.x, y, p.x + p.width, y);
+      g.lineStyle(3, 0x1a120a, 0.5).strokeRect(p.x + 2, p.y + 2, p.width - 4, p.height - 4);
+      if (!this.peeled.has(`${this.mapId}:${p.id}`)) {
+        // Drawn above actors standing inside the patch, below anyone in front of it.
+        this.peelFlaps.set(p.id, this.cutout(`peel:${this.mapId}:${p.id}`, peelPolygon(p), p.y + p.height - 1));
+      }
+      return g;
+    });
+    this.blocked = [...this.map.blocked, ...this.map.peels.filter((p) => this.peelFlaps.has(p.id)).map(peelPolygon)];
+  }
+
+  /** The player holds the interact key to fold a background patch away; letting go lets it fall back. */
+  private async peel(id: string) {
+    const flap = this.peelFlaps.get(id);
+    if (!flap) return;
+    this.overlay.hideDialogue();
+    const full = flap.scaleX;
+    const prompt = this.add.text(WIDTH / 2, HEIGHT - 60, UI_STRINGS[this.map.script].peel, {
+      fontFamily: FONT, fontSize: '24px', color: '#ffe7a3', backgroundColor: '#131b2fe6', padding: { x: 14, y: 8 },
+    }).setOrigin(0.5).setDepth(10_200).setScrollFactor(0);
+    let progress = 0;
+    await new Promise<void>((done) => {
+      const tick = (_t: number, dt: number) => {
+        const held = this.keys.SPACE.isDown || this.keys.ENTER.isDown || this.keys.Z.isDown;
+        progress = Phaser.Math.Clamp(progress + (held ? dt / PEEL_MS : -dt / (PEEL_MS / 2)), 0, 1);
+        flap.setScale(full * (1 - progress), full).setTint(Phaser.Display.Color.GetColor(...shade(1 - progress * 0.5)));
+        if (progress < 1) return;
+        this.events.off('update', tick);
+        done();
+      };
+      this.events.on('update', tick);
+    });
+    prompt.destroy();
+    flap.destroy();
+    this.peelFlaps.delete(id);
+    this.peeled.add(`${this.mapId}:${id}`);
+    this.blocked = [...this.map.blocked, ...this.map.peels.filter((p) => this.peelFlaps.has(p.id)).map(peelPolygon)];
+  }
+
   saveGame(slot: number) {
     const actors: Record<string, ActorState> = {};
     for (const [id, a] of this.actors) actors[id] = { ...a.pos, face: a.face, visible: a.sprite.visible };
-    return writeSave(localStorage, slot, { map: this.mapId, maps: { ...this.mapState, [this.mapId]: {} }, actors, inventory: { ...this.inventory }, ink: this.runner.saveState(), introDone: this.introDone });
+    return writeSave(localStorage, slot, { map: this.mapId, maps: { ...this.mapState, [this.mapId]: {} }, actors, inventory: { ...this.inventory }, peeled: [...this.peeled], ink: this.runner.saveState(), introDone: this.introDone });
   }
 
   loadGame(slot: number): boolean {
     const data = readSave(localStorage, slot);
     if (!data) return false;
     this.mapState = { ...(data.maps ?? {}) };
+    this.peeled = new Set(data.peeled ?? []);
     this.placeMap(data.map, null, false);
     for (const [id, s] of Object.entries(data.actors)) {
       const a = this.actors.get(id) ?? this.spawn(id, s);
@@ -738,7 +835,11 @@ export class FieldScene extends Phaser.Scene implements StoryHost {
     if (this.loopIds[kind] === id) return;
     this.loopIds[kind] = id;
     const old = this.loops[kind];
-    if (old) this.tweens.add({ targets: old, volume: 0, duration: fade * 1000, onComplete: () => old.destroy() });
+    if (old) {
+      // A fade-in still running on `old` would write to it after destroy().
+      this.tweens.killTweensOf(old);
+      this.tweens.add({ targets: old, volume: 0, duration: fade * 1000, onComplete: () => old.destroy() });
+    }
     this.loops[kind] = undefined;
     const key = `${kind}:${id}`;
     if (id === 'stop' || !this.cache.audio.exists(key)) return;

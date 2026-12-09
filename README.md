@@ -11,7 +11,7 @@ Web first (Phaser 4 + TypeScript + Vite). Chinese first, English later.
 ```bash
 npm install
 npm run dev          # http://localhost:5173
-npm run check        # typecheck + tests + lint:story + sim
+npm run check        # typecheck + tests + lint:story + sim + smoke + play
 ```
 
 URL parameters while writing:
@@ -22,6 +22,7 @@ URL parameters while writing:
 | `?set=read_notice:true,has_snack:true` | set ink variables first |
 | `?map=library` | start on another map (`gate`, `avenue`, `library`, `archive`, `city_overpass`, `city_tenement`, `city_ferry`, `suburb_wireframe`, `suburb_dyeworks`, `suburb_breakwater`) |
 | `?style=hd` | old HD sample art (retro is the default) |
+| `?map=greybox_peel` | greybox test of the peel mechanic (see `docs/greybox/peel.md`) |
 | `?load=1` | load save slot 1 |
 
 Controls: arrows/WASD move, Space/Enter/Z talk and advance, ↑↓ choose, Esc menu (save / load). Walk off a map edge to go to the next map.
@@ -52,6 +53,9 @@ Checks:
 npm run lint:story                      # unknown commands, actors, anchors, items, audio, portraits, duplicate line ids, missing knots
 npm run sim                             # plays every knot through every choice and battle outcome, headless
 npm run sim -- --print nika_talk --pick 1,0
+npm run smoke                           # boots every map in headless Chrome; fails on errors or a blank canvas (CHROME_PATH to pick a browser)
+npm run play                            # plays the Ming line with real key presses; fails if it cannot be finished, a trigger fires from the wrong side, a text box hides a face, or a beat in tools/lib/beats.ts is not reached
+npm run storyboard                      # same run, saving one picture per beat to storyboard/<route>/ (sheet.png, index.html); approve each beat in npm run review. A beat returns to pending when its map, its map's sprites, the hand fonts or its knot's text change
 npm run story:ids                       # adds #line:<knot>_<n> to lines that lack one
 ```
 

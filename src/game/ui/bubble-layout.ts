@@ -5,6 +5,13 @@ export interface ScreenRect {
   bottom: number;
 }
 
+export interface BoxRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface BubblePlacementInput {
   viewportWidth: number;
   viewportHeight: number;
@@ -15,6 +22,7 @@ export interface BubblePlacementInput {
   hasSpeakerTab: boolean;
   tailSize: number;
   margin?: number;
+  avoidRects?: BoxRect[];
 }
 
 export type BubbleTailDirection = 'down' | 'left' | 'right' | null;
@@ -35,6 +43,29 @@ export function isBoundsOnScreen(bounds: ScreenRect | null, viewportWidth: numbe
 }
 
 /**
+ * Picks the candidate screen corner/edge spot for a choice menu that overlaps the
+ * least area of nearby actor heads and any open speech bubble.
+ */
+export function pickChoiceSpot(
+  width: number,
+  height: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  avoidRects: BoxRect[],
+): { x: number; y: number } {
+  const hidden = (x: number, y: number) => avoidRects.reduce((sum, r) => sum
+    + Math.max(0, Math.min(x + width, r.x + r.width) - Math.max(x, r.x))
+    * Math.max(0, Math.min(y + height, r.y + r.height) - Math.max(y, r.y)), 0);
+  const spots = [380 - height, viewportHeight - height - 30, 16]
+    .map((y) => Math.round(clamp(y, 12, viewportHeight - height - 12)))
+    .flatMap((y) => [viewportWidth - 20 - width, 20].map((x) => ({
+      x: Math.round(clamp(x, 12, viewportWidth - width - 12)),
+      y,
+    })));
+  return spots.reduce((best, s) => (hidden(s.x, s.y) < hidden(best.x, best.y) ? s : best));
+}
+
+/**
  * Computes screen-space placement (in 960×540 logical stage coordinates) for a
  * Pentiment-style actor-anchored speech bubble or centered narration card.
  */
@@ -42,9 +73,14 @@ export function computeBubblePlacement(input: BubblePlacementInput): BubblePlace
   const margin = input.margin ?? 14;
   const { viewportWidth: vw, viewportHeight: vh, bubbleWidth: w, bubbleHeight: h, tailSize: tail } = input;
   if (!isBoundsOnScreen(input.actorBounds, vw, vh)) {
+    const x = Math.round(clamp((vw - w) / 2, margin, vw - w - margin));
+    let y = 62;
+    if (input.avoidRects?.some((r) => r.x < x + w && r.x + r.width > x && r.y < y + h && r.y + r.height > y)) {
+      y = Math.round(clamp(vh - h - 34, margin, vh - h - margin));
+    }
     return {
-      x: Math.round(clamp((vw - w) / 2, margin, vw - w - margin)),
-      y: 62,
+      x,
+      y,
       tailDirection: null,
       tailOffset: w / 2,
       anchored: false,

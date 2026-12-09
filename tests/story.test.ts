@@ -64,7 +64,7 @@ describe('story', () => {
         ...content.maps,
         ming_scriptorium: {
           ...map,
-          anchors: { ...map.anchors, from_street: { x: 125, y: 350 } },
+          anchors: { ...map.anchors, from_street: { x: 80, y: 350 } },
         },
         ming_canal_street: {
           ...canal,
@@ -104,7 +104,7 @@ describe('story', () => {
 
   it('links modern and Ming timelines through shared Ink variables and the library leaf portal', async () => {
     const modernIntro = await playPath(build.json, content, 'intro', null, []);
-    expect(modernIntro.transcript.join('\n')).toContain('小陆');
+    expect(modernIntro.transcript.join('\n')).toContain('陆平');
 
     const mingProof = await playPath(build.json, content, 'ming_sutra_chest', null, []);
     expect(mingProof.transcript.join('\n')).not.toContain('脈望');
