@@ -20,6 +20,8 @@ VAR paw_avenue = false
 VAR paw_library = false
 VAR nika_quest = false
 VAR nika_paw_told = false
+VAR found_ming_leaf = false
+VAR seen_proof_green = false
 VAR archive_peeled = false
 VAR demo_done = false
 
@@ -98,7 +100,7 @@ VAR demo_done = false
 { read_notice:
     林夏: 银虎斑，白爪子。你就是启事上那位尼卡。 #calm #line:nika_talk_2
 - else:
-    林夏: 好胖的猫。 #smile #line:nika_talk_3
+    林夏: 〔好胖的猫。｜〕这猫伙食不错。 #smile #line:nika_talk_3
 }
 尼卡: 喵——呜。 #annoyed #line:nika_talk_4
 -> offer
@@ -149,6 +151,10 @@ VAR demo_done = false
 @emote nika ?
 尼卡: 三颗都在你手上了。 #calm #line:nika_talk_18
 尼卡: 那不是贴纸，是图钉。这所学校是一张画，哪里翘起来，我就钉哪里。 #smug #line:nika_talk_19
+{ linu_paw_mark:
+    林夏: 贴纸背面的纹路，跟经箱盖上的一模一样。你到底多大？ #shock #line:nika_paw_6
+    尼卡: 没礼貌。猫只认路，不算岁数。 #annoyed #line:nika_paw_7
+}
 林夏: 那我刚才是……把钉子起了。 #shock #line:nika_talk_20
 尼卡: 对。所以这张画现在是松的，该掀的地方掀得动了。 #smug #line:nika_talk_21
 尼卡: 校史馆的门，右下角还有一颗。按住，别松手。一松手它就弹回去。 #calm #line:nika_talk_22
@@ -167,7 +173,21 @@ VAR demo_done = false
 @sfx page_turn
 【测绘】门缝两毫米。人过不去，纸过得去。
 @emote linxia …
--> END
+{ not found_ming_leaf:
+    ~ found_ming_leaf = true
+    门缝滑出一页《列仙传》，每个“仙”字都被啃成小洞，洞口透着石绿。 #line:lib_3
+    页边朱批“此处全是假话”，夹着小陆的借书单。 #line:lib_4
+    林夏: 〔明版？｜〕小陆借它做什么。 #shock #line:lib_8
+- else:
+    《列仙传》残页微微发烫，字洞里仍透着石绿。 #line:lib_5
+}
+* [凑近“仙”字空洞]
+    @sfx page_turn
+    墨香与水汽漫过眼前。 #line:lib_6
+    @goto ming_canal_street player_start
+    -> ming_intro
+* [夹进测绘本]
+    -> END
 
 
 // ---------- Hidden spots: no hint bubble, a faint twinkle marks the unfound ones ----------
@@ -413,8 +433,13 @@ VAR demo_done = false
 -> END
 
 === chroma_edge ===
-世界在右侧边缘突然像白纸一样被撕开，露出底下刺眼的纯绿底色。 #line:chroma_1
-林夏: 纯绿幕（00FF00）……再往右一步连地面贴图都没有了，千万别踩空。 #shock #line:chroma_2
+~ seen_proof_green = true
+世界在右侧边缘像纸一样撕开，露出冷冷的石绿校样底色。 #line:chroma_1
+{ andreas_saw_light:
+    林夏: 这种石绿校样底色……跟经藏院里的一样。 #shock #line:chroma_3
+- else:
+    林夏: 校样青绿底。再往右一步连地都没有，别踩空。 #shock #line:chroma_2
+}
 -> END
 
 === wireframe_pavilion ===
@@ -428,6 +453,9 @@ VAR demo_done = false
 === newsstand_stall ===
 旧书报亭的木架上摆满了九十年代的画报和一本厚厚的《1997年江城水文年鉴》。 #line:news_1
 林夏: 第312页夹着一张纸条，像是有人躺在这页“七月降水量柱状图”底下睡过午觉。 #shock #line:news_2
+{ found_maiwang:
+    林夏: 装订垫纸上透着《列仙传》残版墨印，连那个“仙”字洞都对得上。 #shock #line:news_3
+}
 -> END
 
 === tenement_alley ===
@@ -534,18 +562,24 @@ VAR demo_done = false
 -> END
 
 === pier_telescope ===
-防波堤尽头架着一具黄铜望远镜，镜头正对着前方一望无际的纯绿虚空。 #line:ptele_1
-林夏: 望远镜里只有绿幕（00FF00）和几座还没上色的线稿防波块。 #shock #line:ptele_2
+~ seen_proof_green = true
+防波堤尽头架着一具黄铜望远镜，镜头正对着前方一望无际的石绿校样虚空。 #line:ptele_1
+林夏: 望远镜里只有褪了色的校样青绿底和几座还没上色的线稿防波块。 #shock #line:ptele_2
 -> END
 
 === tetrapod_shore ===
-水泥防波块一层层堆在岸边，越靠近绿幕边缘，防波块就越退化成透明的白线框。 #line:tetra_1
-林夏: 连石头都在被一点点抠成透明底色。 #calm #line:tetra_2
+水泥防波块一层层堆在岸边，越靠近石绿断层，防波块就越退化成透明的白线框。 #line:tetra_1
+林夏: 连石头都在被一点点抠成未套色的留白。 #calm #line:tetra_2
 -> END
 
 === breakwater_void ===
-水泥防波堤在这里彻底断开，白纸一样的撕裂边缘外是刺眼的纯绿虚空。 #line:bvoid_1
-林夏: 江城测绘志的最后一站……原来世界的边界真的只是一张没画完的画布。 #calm #line:bvoid_2
+~ seen_proof_green = true
+防波堤在这里断开，撕出毛边，外头是一片沉静的石绿虚空。 #line:bvoid_1
+{ debate_done:
+    林夏: 秃翁问，这洞是该补上，还是留着？ #calm #line:bvoid_3
+- else:
+    林夏: 原来世界的边界，真是一张没印完的校样。 #calm #line:bvoid_2
+}
 -> END
 
 

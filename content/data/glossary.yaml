@@ -1,0 +1,87 @@
+# Shared glossary entries for both Modern (Jiangcheng) and Ancient (Late-Ming) investigation lines.
+# Terms automatically highlight inside dialogue bubbles so players can click them for marginalia / field notes.
+
+maiwang:
+  term: 脈望
+  era: ming
+  reading: mài wàng
+  category: 志怪・書蠹
+  summary: 唐代段成式《酉陽雜俎》所載之蠹蟲。相傳食書中「神仙」字三次，化為發著石綠微光的靈物，持之向天可召星使。
+  link: 現代線照見：與江城市郊防波堤撕裂處的「石綠校樣底色」色度相近。
+
+shilv:
+  term: 石綠
+  era: ming
+  reading: malachite / verdigris
+  category: 顏料・媒介
+  summary: 晚明版畫與敦煌寫經常用的礦物青綠色（孔雀石研末而成），亦似西洋銅版蝕刻後滲出的氧化銅綠。
+  link: 現代線照見：四百年後在防波堤與第三印染廠以「校樣青綠底」的形式再次顯影。
+
+youyang_zazu:
+  term: 酉陽雜俎
+  era: ming
+  reading: yǒu yáng zá zǔ
+  category: 典籍
+  summary: 唐人段成式撰筆記小說集，多記異聞、方技、草木與域外風物，晚明文人與書坊極喜翻刻。
+
+liexianzhuan:
+  term: 列仙傳
+  era: ming
+  reading: liè xiān zhuàn
+  category: 刻本
+  summary: 託名漢代劉向撰的仙人傳記，書中頻見「仙」字，正為文林閣此番失字之本。
+  link: 現代線照見：江城大學圖書館門縫滑出的殘頁正是此本。
+
+wenlinge:
+  term: 文林閣
+  era: ming
+  category: 地名・書坊
+  summary: 鎮上運河街的木刻書坊，近來趕印《列仙傳》新刻本，版子須經水路送往經藏院對校。
+
+jingzangyuan:
+  term: 經藏院
+  era: ming
+  category: 地名・寺院
+  summary: 運河盡頭的古寺藏經處，寫經房保留舊壁畫，也是書坊對版與僧人抄經的所在。
+
+proof_green:
+  term: 石绿校样底色
+  era: modern
+  reading: Malachite Proof Ground
+  category: 测绘档案・异常现象
+  summary: 市郊防波堤尽头与印染厂边缘裸露出的冷青绿色未印底面，像老式胶印校样与蚀刻铜版留下的底层青绿。
+  link: 古代线照见：晚明经藏院中安德肋目击的「石綠」微光与脉望发出的色光与此一致。
+
+proof_green_short:
+  term: 校样青绿底
+  era: modern
+  reading: Malachite Proof Ground
+  category: 测绘档案・异常现象
+  summary: 当城市街景停止套色渲染时露出的冷青绿底纸，质感介于氧化铜绿与硫酸纸测绘底图之间。
+  link: 古代线照见：对应晚明写经房中的「石綠」微光。
+
+color_quota:
+  term: 128色配额
+  era: modern
+  category: 测绘档案・城市规则
+  summary: 老城区与旧校区传闻中的色彩上限。多余的杂色会被排污管网抽往第三印染厂水塘，剩下的人和墙则逐渐褪成灰调。
+
+hydrology_1997:
+  term: 1997年江城水文年鉴
+  era: modern
+  category: 文献・线索
+  summary: 旧书报亭积灰的九十年代地方年鉴。第312页印有七月降水量柱状图，装订垫纸暗藏古刻本墨印。
+  link: 古代线照见：垫纸拓印源自晚明文林阁与经藏院对校的《列仙传》残版。
+
+paw_sticker:
+  term: 猫爪贴纸
+  era: modern
+  category: 物证・标记
+  summary: 银灰色的微小贴纸，常出现在树干背面、墙角或花坛瓷砖上，像图钉一样钉住两层画面的接缝。
+  link: 古代线照见：其背面纹路与经藏院朱漆经箱内侧的狸奴爪印完全一致。
+
+line_302:
+  term: 302路公交
+  era: modern
+  category: 交通・路线
+  summary: 串联江城大学旧校区、九号高架桥底老城区与市郊第三印染厂的旧公交线，全程两元。

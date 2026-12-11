@@ -1,8 +1,10 @@
 import castYaml from '../../content/cast/cast.yaml';
 import itemsYaml from '../../content/data/items.yaml';
 import encountersYaml from '../../content/data/encounters.yaml';
+import glossaryYaml from '../../content/data/glossary.yaml';
 import type { Cast, Item } from '../engine/content.ts';
 import type { Encounter } from '../engine/battle.ts';
+import type { Glossary } from '../engine/glossary.ts';
 import { parseMap, type FieldMap } from '../engine/map.ts';
 
 export const WIDTH = 960;
@@ -19,6 +21,7 @@ export const style: StyleId = params.get('style') === 'hd' ? 'hd' : 'retro';
 export const cast = castYaml as Cast;
 export const items = itemsYaml as Record<string, Item>;
 export const encounters = encountersYaml as Record<string, Encounter>;
+export const glossary = glossaryYaml as Glossary;
 const mapFiles = import.meta.glob(['../../content/maps/*.tmj', '../../content/greybox/*.tmj'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 export const maps: Record<string, FieldMap> = Object.fromEntries(
   Object.entries(mapFiles).map(([path, raw]) => [path.split('/').pop()!.replace(/\.tmj$/, ''), parseMap(raw)]),

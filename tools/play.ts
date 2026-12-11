@@ -31,7 +31,7 @@ class Player {
   state(): Promise<State> {
     return this.page.evaluate(() => {
       const f = (window as any).__field;
-      return { map: f.mapId, busy: f.busy, choice: f.choices.open, knot: f.runner.currentKnot, x: Math.round(f.player.pos.x), y: Math.round(f.player.pos.y), vars: f.runner.variables() };
+      return { map: f.mapId, busy: f.busy, choice: f.overlay.choicesOpen, knot: f.runner.currentKnot, x: Math.round(f.player.pos.x), y: Math.round(f.player.pos.y), vars: f.runner.variables() };
     });
   }
 
@@ -68,7 +68,7 @@ class Player {
 
   /** Waits until the current line has finished typing, so pictures show whole sentences. */
   private async typed() {
-    await this.page.waitForFunction(() => !(window as any).__field.dialogue?.typing, null, { timeout: 8000 }).catch(() => undefined);
+    await this.page.waitForFunction(() => !(window as any).__field.overlay?.isTyping, null, { timeout: 8000 }).catch(() => undefined);
   }
 
   /** What the current screen hides: speakers behind the choice box or the bubble, or two characters drawn on top of each other. */
@@ -95,8 +95,8 @@ class Player {
       const overlap = (a: R, b: R) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
       const talkable = [...f.actors.values()].filter((a: any) => a !== f.player && a.sprite.visible && !a.isPose
         && f.map.actors.find((m: any) => m.id === a.id)?.knot && Math.abs(a.pos.x - f.player.pos.x) < 220);
-      const box: R | undefined = f.choices.open ? f.choices.bounds : undefined;
-      const bubble: R | undefined = f.dialogue === f.speechBubble ? f.speechBubble.bounds : undefined;
+      const box: R | undefined = f.overlay.choicesOpen ? f.overlay.choiceBounds : undefined;
+      const bubble: R | undefined = f.overlay.dialogueOpen ? f.overlay.bubbleBounds : undefined;
       for (const a of [f.player, ...talkable]) {
         const head = screen(a, 0.2, 0.25);
         for (const [name, r] of [['choice box', box], ['speech bubble', bubble]] as const) {
